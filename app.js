@@ -133,6 +133,8 @@ function decode(str) {
 let proposal = null;
 if (location.hash.startsWith('#p=')) { try { proposal = decode(location.hash.slice(3)); } catch (_) { proposal = null; } }
 const readOnly = !!proposal;
+// 分頁檢視：預設一次只看一頁；看家人意見、按「一次看完整內容」（#all）時全部攤開
+let allViews = readOnly || location.hash === '#all';
 let draft = emptyDraft();
 if (readOnly) draft = sanitize(proposal);
 else {
@@ -187,11 +189,11 @@ function opinions() {
   for (const p of phases) {
     for (const kind of ['date', 'sched', 'prep', 'bok']) {
       const o = draft.c[`${kind}:${p.id}`];
-      if (o) push(p, KINDS[kind].label, opinionText(kind, o), { kind, targetId: `${kind}:${p.id}`, choice: o.f || '', choiceLabel: choiceLabel(kind, o.f), text: o.t || '' }, () => kind === 'bok' ? document.getElementById(`budget-${p.id}`)?.scrollIntoView({ block: 'start' }) : openSheet({ kind, pid: p.id }), () => { delete draft.c[`${kind}:${p.id}`]; });
+      if (o) push(p, KINDS[kind].label, opinionText(kind, o), { kind, targetId: `${kind}:${p.id}`, choice: o.f || '', choiceLabel: choiceLabel(kind, o.f), text: o.t || '' }, () => kind === 'bok' ? go(`budget-${p.id}`) : openSheet({ kind, pid: p.id }), () => { delete draft.c[`${kind}:${p.id}`]; });
     }
     if (draft.o[p.id] && p.compare) {
       const opt = p.compare.options.find(o => o.id === draft.o[p.id]);
-      push(p, p.compare.title ? '方案比較' : '方案', `比較傾向 ${opt.name}`, { kind: 'compare', targetId: `compare:${p.id}`, choice: opt.id, choiceLabel: opt.name }, () => document.getElementById(`compare-${p.id}`)?.scrollIntoView({ block: 'start' }), () => { delete draft.o[p.id]; });
+      push(p, p.compare.title ? '方案比較' : '方案', `比較傾向 ${opt.name}`, { kind: 'compare', targetId: `compare:${p.id}`, choice: opt.id, choiceLabel: opt.name }, () => go(`compare-${p.id}`), () => { delete draft.o[p.id]; });
     }
     for (const item of p.budget) {
       const o = draft.e[item.id]; if (!o) continue;
@@ -263,9 +265,63 @@ function renderRoadmap() {
     a.append(node('span', String(i + 1), 'step-no'), node('strong', p.short || p.label), node('span', p.when, 'step-when'), node('span', p.status, `pill${isDone(p) ? ' pill-done' : ''}`), ...(data.budgetTable ? [] : [node('span', itemsOf(p.id).length ? `預算 ${wan(phaseTotal(p.id))}` : '不另編預算', 'step-money')]));
     li.append(a); ol.append(li);
   });
+  renderNav();
+}
+
+// ---------- 分頁導覽 ----------
+const VIEWS = [['home', '首頁', 'title'], ['events', '四件事', ''], ['plan', '時間表', 'months'], ['budget', '預算', 'budget'], ['say', '留意見', 'howto']];
+const nextPhase = () => phases.find(p => p.target && new Date(p.target) >= new Date(isoToday)) || phases[phases.length - 1];
+let view = 'home', eventId = nextPhase()?.id;
+function renderNav() {
   const nav = $('jump'); nav.replaceChildren();
-  for (const p of phases) { const a = node('a', p.short || p.label); a.href = `#phase-${p.id}`; nav.append(a); }
-  for (const [href, text] of [['#months', '時間表'], ['#budget', '預算'], ['#feedback', '傳意見']]) { const a = node('a', text); a.href = href; nav.append(a); }
+  for (const [id, text, target] of VIEWS) {
+    const a = node('a', text); a.href = `#${target || `phase-${eventId}`}`;
+    if (!allViews && view === id) a.setAttribute('aria-current', 'page');
+    nav.append(a);
+  }
+  const tabs = $('event-tabs'); tabs.replaceChildren();
+  for (const p of phases) {
+    const a = node('a'); a.href = `#phase-${p.id}`;
+    const d = p.target ? p.target.split('-').slice(1).map(Number).join('/') : '';
+    a.append(node('strong', p.short || p.label), node('span', d));
+    if (!allViews && p.id === eventId) a.setAttribute('aria-current', 'page');
+    tabs.append(a);
+  }
+}
+// 顯示目前這一頁；精簡模式與完整內容模式不隱藏（列印由 CSS 還原成全部）
+function applyView() {
+  const all = allViews || focusMode;
+  document.body.classList.toggle('all-views', all);
+  for (const el of document.querySelectorAll('[data-view]')) el.classList.toggle('off', !all && el.dataset.view !== view);
+  for (const p of phases) $(`phase-${p.id}`)?.classList.toggle('off', !all && p.id !== eventId);
+  $('all-toggle').textContent = allViews ? '回到分頁瀏覽' : '想一次看完整內容';
+  $('all-toggle').hidden = readOnly;
+  renderNav();
+}
+// 依網址 #… 決定要看哪一頁、捲到哪裡；舊連結（#phase-、#budget、#memo- 等）都照樣可用
+function route(scroll = true) {
+  const id = decodeURIComponent(location.hash.slice(1));
+  if (readOnly || id.startsWith('p=')) { applyView(); return; }
+  if (id === 'all') { allViews = true; resetFolds(); renderAll(); if (scroll) window.scrollTo({ top: 0, behavior: 'instant' }); return; }
+  const el = (id && document.getElementById(id)) || $('title');
+  const host = el.closest('[data-view]');
+  if (host) view = host.dataset.view;
+  const sec = el.closest('.phase'); if (sec) eventId = sec.id.slice(6);
+  for (let d = el.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
+  applyView();
+  if (!scroll) return;
+  const top = el === sec || el === $('title') || el === document.querySelector(`[data-view="${view}"]`);
+  if (top && !allViews && !focusMode) window.scrollTo({ top: view === 'home' ? 0 : $('jump-start').offsetTop, behavior: 'instant' });
+  else el.scrollIntoView({ block: 'start', behavior: 'instant' });
+}
+function go(id) { if (location.hash === `#${id}`) route(); else location.hash = id; }
+
+function renderStatus() {
+  const b = data.statusBoard; $('status').hidden = !b; if (!b) return;
+  for (const k of ['done', 'pending']) {
+    const ul = $(`status-${k}`); ul.replaceChildren();
+    for (const x of b[k] || []) { const li = node('li'); const a = node('a', x.text); a.href = `#${x.to}`; li.append(a); ul.append(li); }
+  }
 }
 
 // ---------- 「我有意見」按鈕與已記下的意見 ----------
@@ -392,7 +448,7 @@ function renderCompare(p) {
 
 // 選填 talk：{ title, intro, steps: [{ time, topic, points[], say }], reminders[] }，家人當天討論用的小抄
 function renderTalk(p) {
-  const t = p.talk, box = fold(`talk-${p.id}`, t.title || '討論小抄', 'talk fold');
+  const t = p.talk, box = fold(`talk-${p.id}`, t.title || '討論小抄', 'talk fold', !focusMode && (allViews || !isDone(p)));
   if (t.intro) box.append(node('p', t.intro, 'talk-intro'));
   const ol = node('ol', undefined, 'talk-steps');
   for (const s of t.steps || []) {
@@ -418,7 +474,7 @@ async function copyText(text, button, done) {
 
 // 選填 guides：[{ id, title, items[], template }]，討論與紀錄原則；template 可一鍵複製
 function renderGuides(p) {
-  const box = fold(`guides-${p.id}`, '討論與紀錄原則', 'talk guides fold');
+  const box = fold(`guides-${p.id}`, '討論與紀錄原則', 'talk guides fold', !focusMode && (allViews || !isDone(p)));
   for (const g of p.guides) {
     const part = node('div', undefined, 'guide'); part.id = `guide-${g.id}`;
     part.append(node('h4', g.title, 'prep-group'));
@@ -439,7 +495,7 @@ let memoTab = location.hash.startsWith('#memo-') ? location.hash.slice(6) : null
 function renderMemos(p) {
   const m = p.memos, members = m.members || [];
   if (!members.some(x => x.id === memoTab)) memoTab = members[0]?.id;
-  const box = fold(`memos-${p.id}`, m.title || '每個人的備忘錄', 'talk memos fold', !focusMode || location.hash.startsWith('#memo-'));
+  const box = fold(`memos-${p.id}`, m.title || '每個人的備忘錄', 'talk memos fold', location.hash.startsWith('#memo-') || (!focusMode && (allViews || !isDone(p))));
   if (m.intro) box.append(node('p', m.intro, 'talk-intro'));
   const tabs = node('div', undefined, 'memo-tabs'); tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', '選擇成員');
   const panels = [];
@@ -485,7 +541,7 @@ function renderPhases() {
     head.append(hgroup); if (p.status) head.append(node('span', p.status, `pill${isDone(p) ? ' pill-done' : ''}`));
     sec.append(head);
     // 已完成的事收成一行，要看再展開；檢視家人意見時照樣打開
-    const main = isDone(p) ? fold(`done-${p.id}`, data.budgetTable ? '看當天紀錄' : '看當天紀錄與花費', 'done fold', readOnly || location.hash.startsWith('#memo-')) : sec;
+    const main = isDone(p) ? fold(`done-${p.id}`, data.budgetTable ? '看當天紀錄' : '看當天紀錄與花費', 'done fold', readOnly || !allViews || location.hash.startsWith('#memo-')) : sec;
     if (main !== sec) sec.append(main);
 
     const card = node('div', undefined, `date-card wide${needsAsk(p) ? ' ask' : ' no-ask'}`); card.id = `date-${p.id}`;
@@ -511,7 +567,7 @@ function renderPhases() {
     left.append(tl);
     if (p.scheduleNote) left.append(node('p', p.scheduleNote, 'planning-note'));
     const schedOp = sectionOpinion('sched', p.id); if (schedOp) left.append(schedOp);
-    const right = fold(`prep-${p.id}`, `要準備的東西（${p.prepare.reduce((n, g) => n + (g.items || []).length, 0)} 項）`, 'prepare fold');
+    const right = fold(`prep-${p.id}`, `要準備的東西（${p.prepare.reduce((n, g) => n + (g.items || []).length, 0)} 項）`, 'prepare fold', !focusMode && (allViews || (!isDone(p) && matchMedia('(min-width:761px)').matches)));
     for (const g of p.prepare) {
       right.append(node('h4', g.group, 'prep-group'));
       const ul = node('ul', undefined, 'checklist');
@@ -562,6 +618,13 @@ function renderMonths() {
     const li = node('li', undefined, 'past-months'), box = fold('past-months', `已經過去的 ${past.length} 個月`, 'fold', false);
     pastList = node('ol', undefined, 'months'); box.append(pastList); li.append(box); ol.append(li);
   }
+  // 近三個月直接看，更後面的收起來
+  const later = (data.months || []).filter(m => m.month >= cur).slice(3);
+  let laterItem, laterList;
+  if (later.length) {
+    laterItem = node('li', undefined, 'past-months'); const box = fold('later-months', `之後的 ${later.length} 個月`, 'fold', false);
+    laterList = node('ol', undefined, 'months'); box.append(laterList); laterItem.append(box);
+  }
   for (const m of data.months || []) {
     const li = node('li', undefined, 'month');
     if (m.month === cur) { li.classList.add('current'); li.setAttribute('aria-current', 'date'); }
@@ -572,8 +635,9 @@ function renderMonths() {
     const body = node('div'); body.append(node('h3', m.focus));
     const ul = node('ul');
     for (const t of m.tasks || []) { const it = node('li'); it.append(node('span', t.text)); if (t.who) it.append(node('span', t.who, 'who')); ul.append(it); }
-    body.append(ul); li.append(head, body); (m.month < cur ? pastList : ol).append(li);
+    body.append(ul); li.append(head, body); (m.month < cur ? pastList : later.includes(m) ? laterList : ol).append(li);
   }
+  if (laterItem) ol.append(laterItem);
 }
 
 function bars(rows, total) {
@@ -727,10 +791,10 @@ function setFocus(on) {
   focusMode = on; resetFolds();
   try { localStorage.setItem('alive-wedding-focus', on ? '1' : ''); } catch (_) { /* 忽略 */ }
   renderAll();
-  (on ? $('focus-bar') : $('overview')).scrollIntoView({ block: 'start' });
+  if (on) $('focus-bar').scrollIntoView({ block: 'start' }); else if (allViews) $('overview').scrollIntoView({ block: 'start' }); else route();
 }
 
-function renderAll() { renderNext(); renderRoadmap(); renderPhases(); renderSummary(); renderQuestions(); renderBasket(); renderFocus(); }
+function renderAll() { renderNext(); renderRoadmap(); renderPhases(); renderSummary(); renderQuestions(); renderBasket(); renderStatus(); renderFocus(); applyView(); }
 
 // ---------- 復原與提示 ----------
 const snapshot = () => JSON.stringify(draft);
@@ -895,7 +959,7 @@ $('reset-draft').addEventListener('click', () => {
   $('feedback-status').textContent = '';
   renderAll(); toast('已清空，可以重新開始', before);
 });
-$('dock-go').addEventListener('click', () => { $('feedback').scrollIntoView({ block: 'start' }); $('feedback-title').focus({ preventScroll: true }); });
+$('dock-go').addEventListener('click', () => { go('feedback'); route(); $('feedback-title').focus({ preventScroll: true }); });
 $('dock-go').textContent = ENDPOINT ? '去送出' : '傳給新人';
 
 // ---------- 直接送進 Google 試算表 ----------
@@ -985,11 +1049,15 @@ if (olderBox) $('decisions').append(olderBox);
 for (const s of data.sources || []) { const li = node('li'); const a = node('a', s.title); a.href = s.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; li.append(a); $('sources').append(li); }
 renderMonths();
 renderAll();
-// 從 #memo-<id> 連結進來：打開該成員的備忘錄
-function openMemoFromHash() {
-  if (!location.hash.startsWith('#memo-')) return;
-  memoTab = location.hash.slice(6); resetFolds(); renderAll();
-  document.getElementById(`memo-${memoTab}`)?.closest('.memos')?.scrollIntoView();
+// 網址換了就換頁；#memo-<id> 直接打開該成員的備忘錄
+function onHash() {
+  if (location.hash.startsWith('#memo-')) { memoTab = location.hash.slice(6); resetFolds(); renderAll(); }
+  route();
+  if (location.hash.startsWith('#memo-')) document.getElementById(`memo-${memoTab}`)?.closest('.memos')?.scrollIntoView();
 }
-window.addEventListener('hashchange', openMemoFromHash);
-openMemoFromHash();
+window.addEventListener('hashchange', onHash);
+$('all-toggle').addEventListener('click', () => {
+  if (!allViews) { go('all'); return; }
+  allViews = false; resetFolds(); history.replaceState(null, '', location.pathname + location.search); renderAll(); route();
+});
+if (location.hash) { onHash(); window.addEventListener('load', () => route()); } else route(false); // 瀏覽器載入後會自己捲到錨點，再校正一次
