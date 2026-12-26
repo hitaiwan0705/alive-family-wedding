@@ -252,3 +252,13 @@ dialog::backdrop{background:rgba(40,25,25,.45)}
   .month{grid-template-columns:84px minmax(0,1fr);gap:14px}
 }
 @media print{.done{border:0;padding:0}}
+
+/* 25 版：一張大類預算表 */
+.budget-table{width:100%;max-width:760px;border-collapse:collapse;font-size:1rem}
+.budget-table caption{text-align:right;font-size:.8rem;color:var(--muted);padding-bottom:6px}
+.budget-table th,.budget-table td{text-align:left;padding:14px 8px;border-bottom:1px solid var(--line);vertical-align:top;font-weight:400}
+.budget-table thead th{font-size:.85rem;color:var(--muted);border-bottom:2px solid var(--wine)}
+.budget-table .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.budget-table .share{color:var(--muted)}
+.budget-table .cat{display:block;font-weight:600}.budget-table .cat-note{display:block;font-size:.8rem;color:var(--muted)}
+.budget-table tfoot th,.budget-table tfoot td{border-bottom:0;border-top:2px solid var(--wine);font-weight:700;color:var(--wine);font-size:1.1rem}
+@media print{.budget-table tr{break-inside:avoid}}

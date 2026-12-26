@@ -256,7 +256,10 @@ async function send(page, name) {
   await lp.goto(`http://127.0.0.1:${SITE_PORT}/?live=1`);
   const live = await lp.evaluate(() => ({ version: window.WEDDING.version, shown: document.getElementById('version').textContent, missing: window.WEDDING.phases.filter(p => !document.body.innerText.includes(p.when)).map(p => p.id), wide: document.documentElement.scrollWidth > innerWidth }));
   const fixtureVersion = fs.readFileSync(path.join(ROOT, 'tests/fixture-content.js'), 'utf8').match(/"version": "([^"]+)"/)[1];
-  check(await lp.locator('#done-proposal').isVisible() && !(await lp.locator('#budget-proposal').isVisible()), '已完成的提親預設收成一行');
+  check(await lp.locator('#done-proposal').isVisible() && !(await lp.locator('#date-proposal').isVisible()), '已完成的提親預設收成一行');
+  const table = await lp.evaluate(() => { const n = s => Number(s.replace(/[^\d]/g, '')); return { rows: [...document.querySelectorAll('.budget-table tbody tr td:nth-child(2)')].map(x => n(x.textContent)), total: n(document.querySelector('.budget-table tfoot td').textContent), items: document.querySelectorAll('.budget-row,.phase-budget').length }; });
+  check(table.rows.length > 0 && table.rows.reduce((a, b) => a + b, 0) === table.total && table.items === 0, '正式內容只有一張大類預算表，合計正確');
+  await lp.goto(`http://127.0.0.1:${SITE_PORT}/`); // 固定內容仍有逐項預算，用來測收合狀態
   // 精簡模式跳到收起的段落（瀏覽器自動展開），按「合理，OK」後不可又收起來
   await lp.click('#focus-toggle');
   await lp.evaluate(() => { document.querySelector('#done-proposal').open = true; });
