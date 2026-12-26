@@ -277,6 +277,12 @@ async function send(page, name) {
   check(await lp.locator('#feedback').isVisible() && await lp.evaluate(() => Math.abs(document.getElementById('feedback').getBoundingClientRect().top) < innerHeight / 2), '記下意見後，底部按鈕帶到「傳意見給新人」');
   await lp.goto(`http://127.0.0.1:${SITE_PORT}/?live=1&x=1#phase-wedding`); await lp.waitForTimeout(200);
   check(await lp.locator('#event-tabs').evaluate(e => e.getBoundingClientRect().top >= 0 && e.getBoundingClientRect().top < 200), '直接用連結打開某一件事，切換列看得到');
+  await lp.click('#all-toggle'); await lp.waitForTimeout(80);
+  check(await lp.locator('#budget').isVisible() && await lp.locator('#months').isVisible(), '「想一次看完整內容」會攤開全部');
+  await lp.click('#jump a:has-text("預算")'); await lp.waitForTimeout(80);
+  check(await lp.locator('#months').isVisible(), '完整內容模式按導覽只捲動，不切換');
+  await lp.goBack(); await lp.goBack(); await lp.waitForTimeout(80);
+  check(await seen() === 'events', '從完整內容按「上一頁」會回到原本的分頁');
   await lp.evaluate(() => localStorage.clear()); await lp.goto(`http://127.0.0.1:${SITE_PORT}/?live=1#all`); await lp.reload();
   check(live.version !== fixtureVersion && live.shown === live.version && !live.missing.length && !live.wide, '正式內容可以正常顯示' + (live.missing.length ? `（缺 ${live.missing}）` : ''));
   await lp.screenshot({ path: '/tmp/live.png', fullPage: true });

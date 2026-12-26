@@ -1051,13 +1051,18 @@ renderMonths();
 renderAll();
 // 網址換了就換頁；#memo-<id> 直接打開該成員的備忘錄
 function onHash() {
+  // 每一筆瀏覽紀錄記住當時是分頁還是完整內容，按「上一頁」才會回到原本的樣子
+  const was = history.state && history.state.all;
+  if (!readOnly && typeof was === 'boolean' && was !== allViews) { allViews = was; resetFolds(); renderAll(); }
   if (location.hash.startsWith('#memo-')) { memoTab = location.hash.slice(6); resetFolds(); renderAll(); }
   route();
   if (location.hash.startsWith('#memo-')) document.getElementById(`memo-${memoTab}`)?.closest('.memos')?.scrollIntoView();
+  markHistory();
 }
+const markHistory = () => history.replaceState({ all: allViews }, '');
 window.addEventListener('hashchange', onHash);
 $('all-toggle').addEventListener('click', () => {
   if (!allViews) { go('all'); return; }
-  allViews = false; resetFolds(); history.replaceState(null, '', location.pathname + location.search); renderAll(); route();
+  allViews = false; resetFolds(); history.replaceState({ all: false }, '', location.pathname + location.search); renderAll(); route();
 });
-if (location.hash) { onHash(); window.addEventListener('load', () => route()); } else route(false); // 瀏覽器載入後會自己捲到錨點，再校正一次
+if (location.hash) { onHash(); window.addEventListener('load', () => route()); } else { route(false); markHistory(); } // 瀏覽器載入後會自己捲到錨點，再校正一次
