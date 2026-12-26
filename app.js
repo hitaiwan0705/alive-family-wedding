@@ -229,6 +229,18 @@ $('version').textContent = data.version || '';
 $('updated').textContent = data.updated ? `更新日期：${data.updated.replaceAll('-', ' / ')}` : '';
 $('notice').textContent = data.notice || '';
 
+// 可收合段落：記住每一段目前開或關，按「合理，OK」重畫頁面後不會跳回去
+let foldState = {};
+function fold(id, title, cls, openByDefault = !focusMode) {
+  const box = node('details', undefined, cls); box.id = id; box.open = foldState[id] ?? openByDefault;
+  const sm = node('summary'); sm.addEventListener('click', () => { foldState[id] = !box.open; }); sm.append(node('h3', title, 'block-title')); box.append(sm);
+  return box;
+}
+// 列印時全部展開，印完還原
+window.addEventListener('beforeprint', () => { for (const d of document.querySelectorAll('details.fold')) { d.dataset.was = d.open ? '1' : ''; d.open = true; } });
+window.addEventListener('afterprint', () => { for (const d of document.querySelectorAll('details.fold')) d.open = d.dataset.was === '1'; });
+const isDone = p => (p.status || '').includes('已完成');
+
 function renderNext() {
   const now = new Date(isoToday);
   const next = phases.find(p => p.target && new Date(p.target) >= now);
@@ -243,7 +255,7 @@ function renderRoadmap() {
   const ol = $('roadmap'); ol.replaceChildren();
   phases.forEach((p, i) => {
     const li = node('li'); const a = node('a'); a.href = `#phase-${p.id}`;
-    a.append(node('span', String(i + 1), 'step-no'), node('strong', p.short || p.label), node('span', p.when, 'step-when'), node('span', p.status, 'pill'), node('span', `預算 ${wan(phaseTotal(p.id))}`, 'step-money'));
+    a.append(node('span', String(i + 1), 'step-no'), node('strong', p.short || p.label), node('span', p.when, 'step-when'), node('span', p.status, `pill${isDone(p) ? ' pill-done' : ''}`), node('span', itemsOf(p.id).length ? `預算 ${wan(phaseTotal(p.id))}` : '不另編預算', 'step-money'));
     li.append(a); ol.append(li);
   });
   const nav = $('jump'); nav.replaceChildren();
@@ -375,8 +387,7 @@ function renderCompare(p) {
 
 // 選填 talk：{ title, intro, steps: [{ time, topic, points[], say }], reminders[] }，家人當天討論用的小抄
 function renderTalk(p) {
-  const t = p.talk, box = node('details', undefined, 'talk fold'); box.id = `talk-${p.id}`; box.open = !focusMode;
-  const sm = node('summary'); sm.append(node('h3', t.title || '討論小抄', 'block-title')); box.append(sm);
+  const t = p.talk, box = fold(`talk-${p.id}`, t.title || '討論小抄', 'talk fold');
   if (t.intro) box.append(node('p', t.intro, 'talk-intro'));
   const ol = node('ol', undefined, 'talk-steps');
   for (const s of t.steps || []) {
@@ -402,8 +413,7 @@ async function copyText(text, button, done) {
 
 // 選填 guides：[{ id, title, items[], template }]，討論與紀錄原則；template 可一鍵複製
 function renderGuides(p) {
-  const box = node('details', undefined, 'talk guides fold'); box.id = `guides-${p.id}`; box.open = !focusMode;
-  const sm = node('summary'); sm.append(node('h3', '討論與紀錄原則', 'block-title')); box.append(sm);
+  const box = fold(`guides-${p.id}`, '討論與紀錄原則', 'talk guides fold');
   for (const g of p.guides) {
     const part = node('div', undefined, 'guide'); part.id = `guide-${g.id}`;
     part.append(node('h4', g.title, 'prep-group'));
@@ -424,8 +434,7 @@ let memoTab = location.hash.startsWith('#memo-') ? location.hash.slice(6) : null
 function renderMemos(p) {
   const m = p.memos, members = m.members || [];
   if (!members.some(x => x.id === memoTab)) memoTab = members[0]?.id;
-  const box = node('details', undefined, 'talk memos fold'); box.id = `memos-${p.id}`; box.open = !focusMode || location.hash.startsWith('#memo-');
-  const sm = node('summary'); sm.append(node('h3', m.title || '每個人的備忘錄', 'block-title')); box.append(sm);
+  const box = fold(`memos-${p.id}`, m.title || '每個人的備忘錄', 'talk memos fold', !focusMode || location.hash.startsWith('#memo-'));
   if (m.intro) box.append(node('p', m.intro, 'talk-intro'));
   const tabs = node('div', undefined, 'memo-tabs'); tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', '選擇成員');
   const panels = [];
@@ -465,10 +474,13 @@ function renderPhases() {
   phases.forEach((p, idx) => {
     const sec = node('section', undefined, 'phase'); sec.id = `phase-${p.id}`; sec.setAttribute('aria-labelledby', `h-${p.id}`);
     const head = node('div', undefined, 'section-head');
-    const hgroup = node('div'); hgroup.append(node('p', `0${idx + 2} / 第 ${idx + 1} 件事`, 'eyebrow'));
+    const hgroup = node('div'); hgroup.append(node('p', `第 ${idx + 1} 件事`, 'eyebrow'));
     const h2 = node('h2', p.label); h2.id = `h-${p.id}`; hgroup.append(h2);
-    head.append(hgroup); if (p.status) head.append(node('span', p.status, 'pill'));
+    head.append(hgroup); if (p.status) head.append(node('span', p.status, `pill${isDone(p) ? ' pill-done' : ''}`));
     sec.append(head);
+    // 已完成的事收成一行，要看再展開；檢視家人意見時照樣打開
+    const main = isDone(p) ? fold(`done-${p.id}`, '看當天紀錄與花費', 'done fold', readOnly || location.hash.startsWith('#memo-')) : sec;
+    if (main !== sec) sec.append(main);
 
     const card = node('div', undefined, `date-card wide${needsAsk(p) ? ' ask' : ' no-ask'}`); card.id = `date-${p.id}`;
     card.append(node('p', '日期', 'label'), node('h3', p.when, 'when-big'));
@@ -477,11 +489,10 @@ function renderPhases() {
     if (p.why) card.append(node('p', p.why, 'detail more'));
     if (p.avoid) { const tip = node('p', undefined, 'tip more'); tip.append(node('strong', '婚顧提醒　'), document.createTextNode(p.avoid)); card.append(tip); }
     const dateOp = needsAsk(p) || draft.c[`date:${p.id}`] ? sectionOpinion('date', p.id) : null; if (dateOp) card.append(dateOp);
-    sec.append(card);
+    main.append(card);
 
     const grid = node('div', undefined, 'phase-grid');
-    const left = node('details', undefined, 'fold'); left.id = `sched-${p.id}`; left.open = !focusMode;
-    const ls = node('summary'); ls.append(node('h3', `當天行程（${p.schedule.length} 個步驟）`, 'block-title')); left.append(ls);
+    const left = fold(`sched-${p.id}`, `當天行程（${p.schedule.length} 個步驟）`, 'fold');
     const tl = node('ol', undefined, 'timeline');
     for (const s of p.schedule) {
       const li = node('li'); const body = node('div');
@@ -494,8 +505,7 @@ function renderPhases() {
     left.append(tl);
     if (p.scheduleNote) left.append(node('p', p.scheduleNote, 'planning-note'));
     const schedOp = sectionOpinion('sched', p.id); if (schedOp) left.append(schedOp);
-    const right = node('details', undefined, 'prepare fold'); right.id = `prep-${p.id}`; right.open = !focusMode;
-    const rs = node('summary'); rs.append(node('h3', `要準備的東西（${p.prepare.reduce((n, g) => n + (g.items || []).length, 0)} 項）`, 'block-title')); right.append(rs);
+    const right = fold(`prep-${p.id}`, `要準備的東西（${p.prepare.reduce((n, g) => n + (g.items || []).length, 0)} 項）`, 'prepare fold');
     for (const g of p.prepare) {
       right.append(node('h4', g.group, 'prep-group'));
       const ul = node('ul', undefined, 'checklist');
@@ -503,11 +513,11 @@ function renderPhases() {
       right.append(ul);
     }
     const prepOp = sectionOpinion('prep', p.id); if (prepOp) right.append(prepOp);
-    grid.append(left, right); sec.append(grid);
-    if (p.talk) sec.append(renderTalk(p));
-    if (p.guides) sec.append(renderGuides(p));
-    if (p.memos) sec.append(renderMemos(p));
-    if (p.compare) sec.append(renderCompare(p));
+    grid.append(left, right); main.append(grid);
+    if (p.talk) main.append(renderTalk(p));
+    if (p.guides) main.append(renderGuides(p));
+    if (p.memos) main.append(renderMemos(p));
+    if (p.compare) main.append(renderCompare(p));
 
     const bud = node('div', undefined, 'phase-budget'); bud.id = `budget-${p.id}`;
     const bh = node('div', undefined, 'budget-title');
@@ -530,7 +540,7 @@ function renderPhases() {
       bud.append(b);
     } else if (readOnly && bok) bud.append(node('p', `這位家人表示：其他花費都${OK_TEXT}`, 'mine'));
     if (!readOnly) { const add = node('button', '＋ 我想加一項花費', 'button secondary add-item'); add.type = 'button'; add.addEventListener('click', () => openSheet({ kind: 'add', pid: p.id })); bud.append(add); }
-    sec.append(bud);
+    main.append(bud);
     host.append(sec);
   });
 }
@@ -538,6 +548,12 @@ function renderPhases() {
 function renderMonths() {
   const ol = $('month-list'); ol.replaceChildren();
   const cur = isoToday.slice(0, 7);
+  const past = (data.months || []).filter(m => m.month < cur);
+  let pastList;
+  if (past.length) {
+    const li = node('li', undefined, 'past-months'), box = fold('past-months', `已經過去的 ${past.length} 個月`, 'fold', false);
+    pastList = node('ol', undefined, 'months'); box.append(pastList); li.append(box); ol.append(li);
+  }
   for (const m of data.months || []) {
     const li = node('li', undefined, 'month');
     if (m.month === cur) { li.classList.add('current'); li.setAttribute('aria-current', 'date'); }
@@ -548,7 +564,7 @@ function renderMonths() {
     const body = node('div'); body.append(node('h3', m.focus));
     const ul = node('ul');
     for (const t of m.tasks || []) { const it = node('li'); it.append(node('span', t.text)); if (t.who) it.append(node('span', t.who, 'who')); ul.append(it); }
-    body.append(ul); li.append(head, body); ol.append(li);
+    body.append(ul); li.append(head, body); (m.month < cur ? pastList : ol).append(li);
   }
 }
 
@@ -685,7 +701,7 @@ function renderFocus() {
   const next = t.find(x => !x.done); $('focus-next').hidden = !next; if (next) $('focus-next').href = next.href;
 }
 function setFocus(on) {
-  focusMode = on;
+  focusMode = on; foldState = {};
   try { localStorage.setItem('alive-wedding-focus', on ? '1' : ''); } catch (_) { /* 忽略 */ }
   renderAll();
   (on ? $('focus-bar') : $('overview')).scrollIntoView({ block: 'start' });
@@ -936,17 +952,20 @@ try { if (localStorage.getItem('alive-wedding-large')) $('font').click(); } catc
 $('print').addEventListener('click', () => window.print());
 
 
+const olderDecisions = (data.decisions || []).slice(4);
+const olderBox = olderDecisions.length ? fold('older-decisions', `更早的紀錄（${olderDecisions.length} 則）`, 'fold older', false) : null;
 for (const item of data.decisions || []) {
   const row = node('article', undefined, 'decision'); const time = node('time', item.date); time.dateTime = item.date;
-  row.append(time, node('h3', item.title), node('p', item.detail)); $('decisions').append(row);
+  row.append(time, node('h3', item.title), node('p', item.detail)); (olderBox && olderDecisions.includes(item) ? olderBox : $('decisions')).append(row);
 }
+if (olderBox) $('decisions').append(olderBox);
 for (const s of data.sources || []) { const li = node('li'); const a = node('a', s.title); a.href = s.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; li.append(a); $('sources').append(li); }
 renderMonths();
 renderAll();
 // 從 #memo-<id> 連結進來：打開該成員的備忘錄
 function openMemoFromHash() {
   if (!location.hash.startsWith('#memo-')) return;
-  memoTab = location.hash.slice(6); renderAll();
+  memoTab = location.hash.slice(6); foldState = {}; renderAll();
   document.getElementById(`memo-${memoTab}`)?.closest('.memos')?.scrollIntoView();
 }
 window.addEventListener('hashchange', openMemoFromHash);

@@ -83,6 +83,7 @@ async function send(page, name) {
       const current = await page.evaluate(() => window.WEDDING.phases[0]);
       check(/^提親(日期已確認|已完成)/.test(current.status) && current.why.includes('女方父親確認'), '提親日期顯示已與女方父親確認（或已完成）');
       check(current.schedule.some(x => x.time === '12:00–14:00') && current.schedule.some(x => x.time === '14:00–16:00'), '提親行程列出午餐與談正事時段');
+      await page.evaluate(() => { const d = document.querySelector('#done-proposal'); if (!d.open) d.querySelector('summary').click(); });
       check(await page.locator('#talk-proposal .talk-steps > li').count() === (current.talk.steps || []).length && await page.locator('#talk-proposal').innerText().then(t => t.includes('可以這樣說')), '提親討論小抄顯示順序與說法');
       check(!/萬|退回|底線/.test(JSON.stringify(current.talk)), '討論小抄不寫金額、退回或底線');
       const memoIds = current.memos.members.map(x => x.id);
@@ -148,12 +149,15 @@ async function send(page, name) {
 
   // 點「太多」卻填了比原本高的金額：提示顯示差額，記下時看法跟著金額改成「不太夠」
   const m = await elder('混淆', {}, async p => {
+    // 提親已完成，預設收成一行；展開後仍可留意見，記下後不會自己收起來
+    if (!(await p.locator('#budget-proposal').isVisible())) await p.click('#done-proposal > summary');
     await p.locator('.budget-row', { hasText: '提親交通' }).first().locator('.opinion-button').click();
     await p.click('#sheet .choice:has-text("太多，可以少一點")');
     await p.fill('#sheet-amount-input', '25000');
     check((await p.textContent('#sheet-amount-hint')).includes('比原本多 5,000 元'), '金額提示顯示「比原本多 5,000 元」');
     await p.click('#sheet-form button[type=submit]');
   });
+  check(await m.page.locator('#budget-proposal').isVisible(), '記下意見後，展開的段落維持展開');
   check(await m.page.evaluate(() => JSON.parse(localStorage.getItem('alive-wedding-draft-v2')).e['B-036'].f) === 'more', '金額比原本高時，看法自動改為「不太夠，要多一點」');
   await m.ctx.close();
 
@@ -225,7 +229,7 @@ async function send(page, name) {
   const mp = await mix.newPage();
   await mp.route('**/index.html', async r => { const res = await r.fetch(); r.fulfill({ response: res, body: (await res.text()).replace(/<p class="hint" id="sheet-amount-hint"><\/p>/, '') }); });
   await mp.goto(`http://127.0.0.1:${SITE_PORT}/index.html`);
-  await mp.locator('.add-item').first().click();
+  await mp.locator('#budget-engagement .add-item').click();
   check(await mp.evaluate(() => document.getElementById('sheet').open) && await mp.isVisible('#sheet-text'), '頁面少了元素時，意見視窗仍打得開、可以打字');
   await mp.fill('#sheet-name', '時間測試');
   await mp.fill('#sheet-text', '確認時間會寫進文字與連結');
@@ -252,6 +256,9 @@ async function send(page, name) {
   await lp.goto(`http://127.0.0.1:${SITE_PORT}/?live=1`);
   const live = await lp.evaluate(() => ({ version: window.WEDDING.version, shown: document.getElementById('version').textContent, missing: window.WEDDING.phases.filter(p => !document.body.innerText.includes(p.when)).map(p => p.id), wide: document.documentElement.scrollWidth > innerWidth }));
   const fixtureVersion = fs.readFileSync(path.join(ROOT, 'tests/fixture-content.js'), 'utf8').match(/"version": "([^"]+)"/)[1];
+  check(await lp.locator('#done-proposal').isVisible() && !(await lp.locator('#budget-proposal').isVisible()), '已完成的提親預設收成一行');
+  await lp.goto(`http://127.0.0.1:${SITE_PORT}/?live=1#memo-cousin`); await lp.reload();
+  check(await lp.locator('#memo-cousin').isVisible(), '備忘錄連結會自動展開該頁');
   check(live.version !== fixtureVersion && live.shown === live.version && !live.missing.length && !live.wide, '正式內容可以正常顯示' + (live.missing.length ? `（缺 ${live.missing}）` : ''));
   await lp.screenshot({ path: '/tmp/live.png', fullPage: true });
   await liveCtx.close();
