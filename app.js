@@ -231,9 +231,13 @@ $('notice').textContent = data.notice || '';
 
 // 可收合段落：記住每一段目前開或關，按「合理，OK」重畫頁面後不會跳回去
 let foldState = {};
+// 重畫前讀實際開關：點標題、跳到段落時瀏覽器自動展開，都算
+function keepFolds() { for (const d of $('phases').querySelectorAll('details.fold')) if (d.id in foldState || d.open !== (d.dataset.def === '1')) foldState[d.id] = d.open; }
+function resetFolds() { foldState = {}; $('phases').replaceChildren(); }
 function fold(id, title, cls, openByDefault = !focusMode) {
   const box = node('details', undefined, cls); box.id = id; box.open = foldState[id] ?? openByDefault;
-  const sm = node('summary'); sm.addEventListener('click', () => { foldState[id] = !box.open; }); sm.append(node('h3', title, 'block-title')); box.append(sm);
+  box.dataset.def = box.open ? '1' : '';
+  const sm = node('summary'); sm.append(node('h3', title, 'block-title')); box.append(sm);
   return box;
 }
 // 列印時全部展開，印完還原
@@ -470,6 +474,7 @@ function renderMemos(p) {
 }
 
 function renderPhases() {
+  keepFolds();
   const host = $('phases'); host.replaceChildren();
   phases.forEach((p, idx) => {
     const sec = node('section', undefined, 'phase'); sec.id = `phase-${p.id}`; sec.setAttribute('aria-labelledby', `h-${p.id}`);
@@ -701,7 +706,7 @@ function renderFocus() {
   const next = t.find(x => !x.done); $('focus-next').hidden = !next; if (next) $('focus-next').href = next.href;
 }
 function setFocus(on) {
-  focusMode = on; foldState = {};
+  focusMode = on; resetFolds();
   try { localStorage.setItem('alive-wedding-focus', on ? '1' : ''); } catch (_) { /* 忽略 */ }
   renderAll();
   (on ? $('focus-bar') : $('overview')).scrollIntoView({ block: 'start' });
@@ -965,7 +970,7 @@ renderAll();
 // 從 #memo-<id> 連結進來：打開該成員的備忘錄
 function openMemoFromHash() {
   if (!location.hash.startsWith('#memo-')) return;
-  memoTab = location.hash.slice(6); foldState = {}; renderAll();
+  memoTab = location.hash.slice(6); resetFolds(); renderAll();
   document.getElementById(`memo-${memoTab}`)?.closest('.memos')?.scrollIntoView();
 }
 window.addEventListener('hashchange', openMemoFromHash);

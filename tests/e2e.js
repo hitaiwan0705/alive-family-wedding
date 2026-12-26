@@ -257,6 +257,12 @@ async function send(page, name) {
   const live = await lp.evaluate(() => ({ version: window.WEDDING.version, shown: document.getElementById('version').textContent, missing: window.WEDDING.phases.filter(p => !document.body.innerText.includes(p.when)).map(p => p.id), wide: document.documentElement.scrollWidth > innerWidth }));
   const fixtureVersion = fs.readFileSync(path.join(ROOT, 'tests/fixture-content.js'), 'utf8').match(/"version": "([^"]+)"/)[1];
   check(await lp.locator('#done-proposal').isVisible() && !(await lp.locator('#budget-proposal').isVisible()), '已完成的提親預設收成一行');
+  // 精簡模式跳到收起的段落（瀏覽器自動展開），按「合理，OK」後不可又收起來
+  await lp.click('#focus-toggle');
+  await lp.evaluate(() => { document.querySelector('#done-proposal').open = true; });
+  await lp.locator('#budget-proposal .pair-ok').first().click();
+  check(await lp.locator('#budget-proposal').isVisible(), '自動展開的段落，表態後維持展開');
+  await lp.click('#focus-toggle');
   await lp.goto(`http://127.0.0.1:${SITE_PORT}/?live=1#memo-cousin`); await lp.reload();
   check(await lp.locator('#memo-cousin').isVisible(), '備忘錄連結會自動展開該頁');
   check(live.version !== fixtureVersion && live.shown === live.version && !live.missing.length && !live.wide, '正式內容可以正常顯示' + (live.missing.length ? `（缺 ${live.missing}）` : ''));
