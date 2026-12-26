@@ -18,7 +18,9 @@ function siteServer() {
   return new Promise(r => http.createServer((req, res) => {
     let p = decodeURIComponent(new URL(req.url, 'http://x').pathname); if (p === '/') p = '/index.html';
     if (p === '/config.js') { res.writeHead(200, { 'Content-Type': 'text/javascript' }); return res.end(`window.SITE_CONFIG={sheetEndpoint:${JSON.stringify(ENDPOINT)}};`); }
-    const f = path.join(ROOT, p);
+    // 意見流程用固定內容測試；正式 content.js 另外檢查能不能正常顯示（?live=1）
+    const live = /live=1/.test(req.headers.referer || '');
+    const f = path.join(ROOT, p === '/content.js' && !live ? 'tests/fixture-content.js' : p);
     if (!f.startsWith(ROOT) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
     const type = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }[path.extname(f)] || 'application/octet-stream';
     res.writeHead(200, { 'Content-Type': type + '; charset=utf-8' }); fs.createReadStream(f).pipe(res);
@@ -243,6 +245,16 @@ async function send(page, name) {
   await mp.reload();
   check((await mp.locator('#proposal-meta').textContent()).includes('舊紀錄未提供時分'), '舊意見不補造時分');
   await mix.close();
+  // 正式內容：每一場都能顯示、沒有程式錯誤（不綁定日期或金額）
+  const liveCtx = await browser.newContext({ ...devices['iPhone 13'] });
+  const lp = await liveCtx.newPage();
+  lp.on('pageerror', e => errors.push(`正式內容: ${e.message}`));
+  await lp.goto(`http://127.0.0.1:${SITE_PORT}/?live=1`);
+  const live = await lp.evaluate(() => ({ version: window.WEDDING.version, shown: document.getElementById('version').textContent, missing: window.WEDDING.phases.filter(p => !document.body.innerText.includes(p.when)).map(p => p.id), wide: document.documentElement.scrollWidth > innerWidth }));
+  const fixtureVersion = fs.readFileSync(path.join(ROOT, 'tests/fixture-content.js'), 'utf8').match(/"version": "([^"]+)"/)[1];
+  check(live.version !== fixtureVersion && live.shown === live.version && !live.missing.length && !live.wide, '正式內容可以正常顯示' + (live.missing.length ? `（缺 ${live.missing}）` : ''));
+  await lp.screenshot({ path: '/tmp/live.png', fullPage: true });
+  await liveCtx.close();
   check(errors.length === 0, '網頁沒有錯誤' + (errors.length ? '：' + errors.join('; ') : ''));
 
   await browser.close(); gas.close();
