@@ -168,7 +168,8 @@ function itemsOf(pid, useDraft = true) {
 }
 const counts = i => !i.removed && !i.locked && typeof i.amount === 'number';
 const phaseTotal = (pid, useDraft = true) => itemsOf(pid, useDraft).filter(counts).reduce((s, i) => s + i.amount, 0);
-const grandTotal = (useDraft = true) => phases.reduce((s, p) => s + phaseTotal(p.id, useDraft), 0);
+const tableTotal = data.budgetTable ? data.budgetTable.rows.reduce((t, x) => t + x.amount, 0) : undefined;
+const grandTotal = (useDraft = true) => tableTotal ?? (phases.reduce((s, p) => s + phaseTotal(p.id, useDraft), 0));
 
 // ---------- 意見清單（同一份資料給畫面與 LINE 文字） ----------
 function opinionText(kind, o, item) {
@@ -259,7 +260,7 @@ function renderRoadmap() {
   const ol = $('roadmap'); ol.replaceChildren();
   phases.forEach((p, i) => {
     const li = node('li'); const a = node('a'); a.href = `#phase-${p.id}`;
-    a.append(node('span', String(i + 1), 'step-no'), node('strong', p.short || p.label), node('span', p.when, 'step-when'), node('span', p.status, `pill${isDone(p) ? ' pill-done' : ''}`), node('span', itemsOf(p.id).length ? `預算 ${wan(phaseTotal(p.id))}` : '不另編預算', 'step-money'));
+    a.append(node('span', String(i + 1), 'step-no'), node('strong', p.short || p.label), node('span', p.when, 'step-when'), node('span', p.status, `pill${isDone(p) ? ' pill-done' : ''}`), ...(data.budgetTable ? [] : [node('span', itemsOf(p.id).length ? `預算 ${wan(phaseTotal(p.id))}` : '不另編預算', 'step-money')]));
     li.append(a); ol.append(li);
   });
   const nav = $('jump'); nav.replaceChildren();
@@ -484,7 +485,7 @@ function renderPhases() {
     head.append(hgroup); if (p.status) head.append(node('span', p.status, `pill${isDone(p) ? ' pill-done' : ''}`));
     sec.append(head);
     // 已完成的事收成一行，要看再展開；檢視家人意見時照樣打開
-    const main = isDone(p) ? fold(`done-${p.id}`, '看當天紀錄與花費', 'done fold', readOnly || location.hash.startsWith('#memo-')) : sec;
+    const main = isDone(p) ? fold(`done-${p.id}`, data.budgetTable ? '看當天紀錄' : '看當天紀錄與花費', 'done fold', readOnly || location.hash.startsWith('#memo-')) : sec;
     if (main !== sec) sec.append(main);
 
     const card = node('div', undefined, `date-card wide${needsAsk(p) ? ' ask' : ' no-ask'}`); card.id = `date-${p.id}`;
@@ -524,6 +525,8 @@ function renderPhases() {
     if (p.memos) main.append(renderMemos(p));
     if (p.compare) main.append(renderCompare(p));
 
+    // 有總預算表時，各場不再列逐項金額
+    if (data.budgetTable) { host.append(sec); return; }
     const bud = node('div', undefined, 'phase-budget'); bud.id = `budget-${p.id}`;
     const bh = node('div', undefined, 'budget-title');
     bh.append(node('h3', '這一場的預算', 'block-title'));
@@ -587,8 +590,23 @@ function bars(rows, total) {
   return wrap;
 }
 
+// 選填 budgetTable：{ rows: [{ name, amount, note }], notes[] }，一張大類預算表（外帳），取代各場逐項預算
+function renderBudgetTable(host) {
+  const rows = data.budgetTable.rows, total = rows.reduce((t, x) => t + x.amount, 0), num = n => n.toLocaleString('zh-TW');
+  const table = node('table', undefined, 'budget-table');
+  table.append(node('caption', '單位：新台幣元'));
+  const line = (cells, tag, scope) => { const tr = node('tr'); cells.forEach((c, i) => { const el = node(i ? tag : 'th', undefined, ['', 'num', 'num share'][i]); if (!i) el.scope = scope; else if (tag === 'th') el.scope = 'col'; el.append(...[].concat(c)); tr.append(el); }); return tr; };
+  const head = node('thead'); head.append(line(['大類', '金額', '占比'], 'th', 'col'));
+  const body = node('tbody');
+  for (const x of rows) body.append(line([[node('span', x.name, 'cat'), ...(x.note ? [node('span', x.note, 'cat-note')] : [])], num(x.amount), `${(x.amount / total * 100).toFixed(1)}%`], 'td', 'row'));
+  const foot = node('tfoot'); foot.append(line(['支出合計', num(total), '100%'], 'td', 'row'));
+  table.append(head, body, foot); host.append(table);
+  if ((data.budgetTable.notes || []).length) { const ul = node('ul', undefined, 'fine-print'); for (const t of data.budgetTable.notes) ul.append(node('li', t)); host.append(ul); }
+}
+
 function renderSummary() {
   const host = $('budget-summary'); host.replaceChildren();
+  if (data.budgetTable) { $('budget-intro').hidden = true; renderBudgetTable(host); return; }
   const after = grandTotal(true), before = grandTotal(false);
   const tiles = node('div', undefined, 'tiles');
   const t1 = node('div', undefined, 'tile'); t1.append(node('p', after !== before ? (readOnly ? '照這位家人的意見' : '照您的意見') : '目前試算合計'), node('strong', wan(after)), node('span', ntd(after), 'ntd'));
@@ -695,7 +713,7 @@ function askTargets() {
   return t;
 }
 function renderFocus() {
-  document.body.classList.toggle('focus-mode', focusMode);
+  document.body.classList.toggle('focus-mode', focusMode); document.body.classList.toggle('has-budget-table', !!data.budgetTable);
   for (const id of ['focus-toggle', 'focus-start']) { const b = $(id); if (!b) continue; b.setAttribute('aria-pressed', String(focusMode)); }
   $('focus-toggle').textContent = focusMode ? '看完整內容' : '只看要表態的';
   $('focus-start').textContent = focusMode ? '回到完整內容' : '只看需要我表態的地方';
