@@ -5,7 +5,7 @@
 <meta name="description" content="給家人的婚禮準備小冊：提親、登記、訂婚、結婚的日期、行程、準備項目與預算，可以直接留下意見。">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#713b43"><title>給家人的婚禮小冊</title>
-<link rel="stylesheet" href="styles.css?v=a39f3743"><script src="config.js?v=ee82c570" defer></script><script src="content.js?v=09b7c6ad" defer></script><script src="app.js?v=c457d444" defer></script>
+<link rel="stylesheet" href="styles.css?v=7944cfac"><script src="config.js?v=ee82c570" defer></script><script src="content.js?v=09b7c6ad" defer></script><script src="app.js?v=7737c2fb" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">跳到婚禮安排</a>
@@ -20,12 +20,17 @@
 <section class="hero" aria-labelledby="title">
   <div class="hero-copy">
     <p class="eyebrow">有你們的祝福，就是好日子</p>
-    <h1 id="title">提親到婚宴，<br>一頁看清楚。</h1>
+    <h1 id="title">兩家的喜事，<br>一頁看清楚。</h1>
     <p class="intro">日期、當天行程、要準備的東西、要花多少錢，都在這一頁，兩家看到的是同一份。<br>有想法不用打電話，在這一頁點一點，就能傳給新人。</p>
     <div class="meta"><span id="version"></span><span id="updated"></span></div>
     <div class="next" id="next-event" aria-live="polite"></div>
   </div>
   <div class="seal" aria-hidden="true"><div class="seal-inner"><span>兩家人</span><strong>囍</strong><span>一件喜事</span></div><p>好好商量・好好準備</p></div>
+</section>
+
+<section id="overview" aria-labelledby="overview-title">
+  <div class="section-head"><div><h2 id="overview-title">四件事，依序來</h2></div><span class="small-note">點一下可以看詳細內容</span></div>
+  <ol class="roadmap" id="roadmap"></ol>
 </section>
 
 <aside class="notice"><strong>先跟大家說一聲</strong><p id="notice"></p></aside>
@@ -47,33 +52,28 @@
   <div class="focus-actions"><a class="button small" id="focus-next" href="#">下一個要表態的地方 ↓</a><button class="text-button" type="button" id="focus-exit">看完整內容</button></div>
 </div>
 
-<section id="overview" aria-labelledby="overview-title">
-  <div class="section-head"><div><p class="eyebrow">01 / 一眼看完</p><h2 id="overview-title">四件事，依序來</h2></div><span class="small-note">點一下可以看詳細內容</span></div>
-  <ol class="roadmap" id="roadmap"></ol>
-</section>
-
 <nav class="jump" aria-label="本頁內容" id="jump"></nav>
 
 <div id="phases"></div>
 
 <section id="months" aria-labelledby="months-title">
-  <div class="section-head"><div><p class="eyebrow">06 / 每個月做什麼</p><h2 id="months-title">從現在到婚宴的時間表</h2></div><span class="small-note">底色標示的是這個月</span></div>
+  <div class="section-head"><div><h2 id="months-title">從現在到婚宴的時間表</h2></div><span class="small-note">底色標示的是這個月</span></div>
   <ol class="months" id="month-list"></ol>
 </section>
 
 <section id="budget" aria-labelledby="budget-title">
-  <div class="section-head"><div><p class="eyebrow">07 / 預算總覽</p><h2 id="budget-title">錢花在哪裡</h2></div><span class="pill">試算・會依報價調整</span></div>
+  <div class="section-head"><div><h2 id="budget-title">錢花在哪裡</h2></div><span class="pill">試算・會依報價調整</span></div>
   <p class="section-intro">以下是男方家這邊的預算試算。您對金額的意見，會直接算進這裡，並和原本的試算比較。</p>
   <div id="budget-summary"></div>
 </section>
 
 <section class="discussion" id="discussion">
-  <div><p class="eyebrow">08 / 想先聽聽大家的想法</p><h2>這幾件事，<br>一起商量。</h2><p>不用一次決定所有細節。<br>每一題點一個選項就記下，<br>想多說可以按「想多說一點」。</p><p class="scope-legend"><span class="pill scope scope-both">兩家一起商量</span> 要兩家（和媒人）當面談定<br><span class="pill scope scope-couple">擬定・請您一起出主意</span> 先擬好方向，聽了大家的意見再定案</p></div>
+  <div><h2>這幾件事，<br>一起商量。</h2><p>不用一次決定所有細節。<br>每一題點一個選項就記下，<br>想多說可以按「想多說一點」。</p><p class="scope-legend"><span class="pill scope scope-both">兩家一起商量</span> 要兩家（和媒人）當面談定<br><span class="pill scope scope-couple">擬定・請您一起出主意</span> 先擬好方向，聽了大家的意見再定案</p></div>
   <ol id="questions"></ol>
 </section>
 
 <section id="feedback" aria-labelledby="feedback-title">
-  <div class="section-head"><div><p class="eyebrow">09 / 把意見傳給新人</p><h2 id="feedback-title" tabindex="-1">傳意見給新人</h2></div></div>
+  <div class="section-head"><div><h2 id="feedback-title" tabindex="-1">傳意見給新人</h2></div></div>
   <form id="feedback-form" class="send-steps" novalidate>
     <div class="send-step">
       <h3><span class="howto-no">1</span>看一下記下的意見 <small id="opinion-count"></small></h3>
@@ -109,7 +109,7 @@
 </section>
 
 <section id="updates" aria-labelledby="updates-title">
-  <div class="section-head"><div><p class="eyebrow">10 / 大家都能跟上進度</p><h2 id="updates-title">已經確認的事</h2></div></div>
+  <div class="section-head"><div><h2 id="updates-title">已經確認的事</h2></div></div>
   <div id="decisions"></div>
   <details class="sources"><summary>資料來源</summary><ul id="sources"></ul></details>
 </section>
