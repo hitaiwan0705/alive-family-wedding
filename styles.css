@@ -170,7 +170,7 @@ dialog::backdrop{background:rgba(40,25,25,.45)}
 .focus-bar p{margin:0 0 8px;font-weight:700;font-size:.9rem;color:var(--wine)}
 .focus-bar .bar-track{height:12px}.focus-bar .bar-fill{background:var(--green)}
 .focus-actions{display:flex;align-items:center;gap:12px;margin-top:8px;flex-wrap:wrap}
-.focus-mode .jump,.focus-mode #overview,.focus-mode #months,.focus-mode #budget,.focus-mode #updates,.focus-mode .seal,.focus-mode .hero .intro,
+.focus-mode .jump,.focus-mode #overview,.focus-mode #months,.focus-mode:not(.has-budget-table) #budget,.focus-mode #updates,.focus-mode .seal,.focus-mode .hero .intro,
 .focus-mode .more,.focus-mode .no-ask.budget-row,.focus-mode .compare .compare-times,.focus-mode .compare .compare-costs,.focus-mode .compare .prep-group,
 .focus-mode .compare .fine-print,.focus-mode .compare .planning-note,.focus-mode .compare>.section-intro,.focus-mode .scheduleNote,.focus-mode .planning-note{display:none!important}
 .focus-mode .hero{padding:28px 0 20px}

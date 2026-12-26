@@ -168,7 +168,8 @@ function itemsOf(pid, useDraft = true) {
 }
 const counts = i => !i.removed && !i.locked && typeof i.amount === 'number';
 const phaseTotal = (pid, useDraft = true) => itemsOf(pid, useDraft).filter(counts).reduce((s, i) => s + i.amount, 0);
-const grandTotal = (useDraft = true) => phases.reduce((s, p) => s + phaseTotal(p.id, useDraft), 0);
+const tableTotal = data.budgetTable ? data.budgetTable.rows.reduce((t, x) => t + x.amount, 0) : undefined;
+const grandTotal = (useDraft = true) => tableTotal ?? (phases.reduce((s, p) => s + phaseTotal(p.id, useDraft), 0));
 
 // ---------- 意見清單（同一份資料給畫面與 LINE 文字） ----------
 function opinionText(kind, o, item) {
@@ -712,7 +713,7 @@ function askTargets() {
   return t;
 }
 function renderFocus() {
-  document.body.classList.toggle('focus-mode', focusMode);
+  document.body.classList.toggle('focus-mode', focusMode); document.body.classList.toggle('has-budget-table', !!data.budgetTable);
   for (const id of ['focus-toggle', 'focus-start']) { const b = $(id); if (!b) continue; b.setAttribute('aria-pressed', String(focusMode)); }
   $('focus-toggle').textContent = focusMode ? '看完整內容' : '只看要表態的';
   $('focus-start').textContent = focusMode ? '回到完整內容' : '只看需要我表態的地方';
