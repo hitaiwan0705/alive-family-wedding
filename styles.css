@@ -262,3 +262,27 @@ dialog::backdrop{background:rgba(40,25,25,.45)}
 .budget-table .cat{display:block;font-weight:600}.budget-table .cat-note{display:block;font-size:.8rem;color:var(--muted)}
 .budget-table tfoot th,.budget-table tfoot td{border-bottom:0;border-top:2px solid var(--wine);font-weight:700;color:var(--wine);font-size:1.1rem}
 @media print{.budget-table tr{break-inside:avoid}}
+
+/* 26 版：分頁瀏覽。首頁 → 四件事／時間表／預算／留意見 → 展開細節 */
+@media screen{.off{display:none!important}}
+.jump{display:grid;grid-template-columns:repeat(5,1fr);margin:0;padding:0;border-top:0}
+.jump a,.jump a+a{border-left:0;padding:12px 4px;min-height:52px;display:grid;place-items:center;font-size:.95rem;color:var(--muted);border-bottom:3px solid transparent}
+.jump a[aria-current]{color:var(--wine);font-weight:700;border-bottom-color:var(--wine)}
+.event-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:24px}
+.event-tabs a{display:flex;flex-direction:column;align-items:center;padding:8px 4px;border:1px solid var(--line);border-radius:8px;text-decoration:none;color:var(--ink);line-height:1.5;background:#fffcf7}
+.event-tabs span{font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.event-tabs a[aria-current]{background:var(--wine);border-color:var(--wine);color:#fff}.event-tabs a[aria-current] span{color:#fff}
+.all-views .event-tabs,.focus-mode .status-board{display:none}
+body:not(.all-views) .phase{border-top:0}body:not(.all-views) section:not(.hero):not(.discussion):not(.howto){padding-top:28px}
+.status-board{display:grid;grid-template-columns:1fr 1fr;gap:36px}.status-board h2{font-size:1.25rem;margin-bottom:8px}
+.status-board ul{list-style:none;margin:0;padding:0}.status-board li{border-bottom:1px solid var(--line)}
+.status-board a{display:block;padding:12px 0 12px 28px;color:var(--ink);text-decoration:none;position:relative}.status-board a:hover{text-decoration:underline}
+#status-done a::before{content:'✓';position:absolute;left:2px;color:var(--green);font-weight:700}
+#status-pending a::before{content:'';position:absolute;left:4px;top:22px;width:11px;height:11px;border:2px solid #a5691f;border-radius:50%}
+footer .text-button{display:block;margin:6px auto 0;font-size:.8rem}
+@media(max-width:760px){
+  .jump{overflow:visible;margin:0 -20px;padding:0 6px;gap:0}.jump a{font-size:.9rem;padding:10px 2px;min-height:50px}
+  .status-board{grid-template-columns:1fr;gap:24px}.event-tabs{margin-top:18px;gap:6px}
+}
+@media print{.event-tabs,#all-toggle{display:none!important}}
+@media(max-width:760px){.hero{padding:20px 0 12px}.hero .eyebrow{display:none}.hero h1{font-size:1.3rem;letter-spacing:0;margin-bottom:8px}.hero h1 br{display:none}.meta{gap:2px 14px}}

@@ -78,7 +78,7 @@ async function send(page, name) {
     const page = await ctx.newPage();
     page.on('pageerror', e => errors.push(`${name}: ${e.message}`));
     page.on('console', m => { if (m.text().includes('[小冊] 頁面缺少')) errors.push(`${name}: ${m.text()}`); });
-    await page.goto(`http://127.0.0.1:${SITE_PORT}/index.html`);
+    await page.goto(`http://127.0.0.1:${SITE_PORT}/index.html#all`);
     if (name === '大姑') {
       const current = await page.evaluate(() => window.WEDDING.phases[0]);
       check(/^提親(日期已確認|已完成)/.test(current.status) && current.why.includes('女方父親確認'), '提親日期顯示已與女方父親確認（或已完成）');
@@ -228,7 +228,7 @@ async function send(page, name) {
   const mix = await browser.newContext({ ...devices['iPhone 13'], locale: 'zh-TW' });
   const mp = await mix.newPage();
   await mp.route('**/index.html', async r => { const res = await r.fetch(); r.fulfill({ response: res, body: (await res.text()).replace(/<p class="hint" id="sheet-amount-hint"><\/p>/, '') }); });
-  await mp.goto(`http://127.0.0.1:${SITE_PORT}/index.html`);
+  await mp.goto(`http://127.0.0.1:${SITE_PORT}/index.html#all`);
   await mp.locator('#budget-engagement .add-item').click();
   check(await mp.evaluate(() => document.getElementById('sheet').open) && await mp.isVisible('#sheet-text'), '頁面少了元素時，意見視窗仍打得開、可以打字');
   await mp.fill('#sheet-name', '時間測試');
@@ -254,24 +254,36 @@ async function send(page, name) {
   const lp = await liveCtx.newPage();
   lp.on('pageerror', e => errors.push(`正式內容: ${e.message}`));
   await lp.goto(`http://127.0.0.1:${SITE_PORT}/?live=1`);
-  const live = await lp.evaluate(() => ({ version: window.WEDDING.version, shown: document.getElementById('version').textContent, missing: window.WEDDING.phases.filter(p => !document.body.innerText.includes(p.when)).map(p => p.id), wide: document.documentElement.scrollWidth > innerWidth }));
   const fixtureVersion = fs.readFileSync(path.join(ROOT, 'tests/fixture-content.js'), 'utf8').match(/"version": "([^"]+)"/)[1];
-  check(await lp.locator('#done-proposal').isVisible() && !(await lp.locator('#date-proposal').isVisible()), '已完成的提親預設收成一行');
-  const table = await lp.evaluate(() => { const n = s => Number(s.replace(/[^\d]/g, '')); return { rows: [...document.querySelectorAll('.budget-table tbody tr td:nth-child(2)')].map(x => n(x.textContent)), total: n(document.querySelector('.budget-table tfoot td').textContent), items: document.querySelectorAll('.budget-row,.phase-budget').length }; });
-  check(table.rows.length > 0 && table.rows.reduce((a, b) => a + b, 0) === table.total && table.items === 0, '正式內容只有一張大類預算表，合計正確');
-  check(await lp.evaluate(() => grandTotal(true) === grandTotal(false) && grandTotal(true)) === table.total, '送進意見表的合計與總表相同');
-  await lp.click('#focus-toggle');
-  check(await lp.locator('.budget-table').isVisible(), '精簡模式仍看得到預算表');
-  await lp.click('#focus-toggle');
-  await lp.goto(`http://127.0.0.1:${SITE_PORT}/`); // 固定內容仍有逐項預算，用來測收合狀態
-  // 精簡模式跳到收起的段落（瀏覽器自動展開），按「合理，OK」後不可又收起來
-  await lp.click('#focus-toggle');
-  await lp.evaluate(() => { document.querySelector('#done-proposal').open = true; });
-  await lp.locator('#budget-proposal .pair-ok').first().click();
-  check(await lp.locator('#budget-proposal').isVisible(), '自動展開的段落，表態後維持展開');
-  await lp.click('#focus-toggle');
-  await lp.goto(`http://127.0.0.1:${SITE_PORT}/?live=1#memo-cousin`); await lp.reload();
-  check(await lp.locator('#memo-cousin').isVisible(), '備忘錄連結會自動展開該頁');
+  const seen = async () => lp.evaluate(() => [...new Set([...document.querySelectorAll('[data-view]')].filter(e => e.offsetParent).map(e => e.dataset.view))].join());
+  check(await seen() === 'home', '打開先看到首頁，不是整頁攤開');
+  const lengths = {};
+  for (const [name, v] of [['四件事', 'events'], ['時間表', 'plan'], ['預算', 'budget'], ['留意見', 'say'], ['首頁', 'home']]) {
+    await lp.click(`#jump a:has-text("${name}")`); await lp.waitForTimeout(80);
+    lengths[name] = +(await lp.evaluate(() => document.documentElement.scrollHeight / innerHeight)).toFixed(1);
+    check(await seen() === v && await lp.locator('#jump a[aria-current]').textContent() === name, `分頁「${name}」只顯示這一頁，並標出目前位置`);
+  }
+  console.log('      各頁長度（手機畫面數）', JSON.stringify(lengths));
+  const live = await lp.evaluate(() => ({ version: window.WEDDING.version, shown: document.getElementById('version').textContent, missing: window.WEDDING.phases.filter(p => !document.body.textContent.includes(p.when)).map(p => p.id), wide: document.documentElement.scrollWidth > innerWidth }));
+  const dead = await lp.evaluate(() => [...document.querySelectorAll('a[href^="#"]')].map(a => a.getAttribute('href').slice(1)).filter(id => id && !document.getElementById(id)));
+  check(!dead.length, '站內連結都找得到目標' + (dead.length ? `：${dead}` : ''));
+  await lp.click('#jump a:has-text("四件事")'); await lp.click('#event-tabs a:has-text("訂婚")'); await lp.waitForTimeout(80);
+  check(await lp.locator('#phase-engagement').isVisible() && !(await lp.locator('#phase-wedding').isVisible()), '四件事一次看一件');
+  await lp.goBack(); await lp.waitForTimeout(80);
+  check(!(await lp.locator('#phase-engagement').isVisible()), '手機的「上一頁」會回到前一頁');
+  await lp.evaluate(() => { location.hash = '#prep-engagement'; }); await lp.waitForTimeout(80);
+  check(await lp.locator('#prep-engagement .checklist').first().isVisible(), '連到收起的段落會自動換頁並展開');
+  await lp.locator('#prep-engagement .pair-ok').click(); await lp.click('#dock-go'); await lp.waitForTimeout(80);
+  check(await lp.locator('#feedback').isVisible() && await lp.evaluate(() => Math.abs(document.getElementById('feedback').getBoundingClientRect().top) < innerHeight / 2), '記下意見後，底部按鈕帶到「傳意見給新人」');
+  await lp.goto(`http://127.0.0.1:${SITE_PORT}/?live=1&x=1#phase-wedding`); await lp.waitForTimeout(200);
+  check(await lp.locator('#event-tabs').evaluate(e => e.getBoundingClientRect().top >= 0 && e.getBoundingClientRect().top < 200), '直接用連結打開某一件事，切換列看得到');
+  await lp.click('#all-toggle'); await lp.waitForTimeout(80);
+  check(await lp.locator('#budget').isVisible() && await lp.locator('#months').isVisible(), '「想一次看完整內容」會攤開全部');
+  await lp.click('#jump a:has-text("預算")'); await lp.waitForTimeout(80);
+  check(await lp.locator('#months').isVisible(), '完整內容模式按導覽只捲動，不切換');
+  await lp.goBack(); await lp.goBack(); await lp.waitForTimeout(80);
+  check(await seen() === 'events', '從完整內容按「上一頁」會回到原本的分頁');
+  await lp.evaluate(() => localStorage.clear()); await lp.goto(`http://127.0.0.1:${SITE_PORT}/?live=1#all`); await lp.reload();
   check(live.version !== fixtureVersion && live.shown === live.version && !live.missing.length && !live.wide, '正式內容可以正常顯示' + (live.missing.length ? `（缺 ${live.missing}）` : ''));
   await lp.screenshot({ path: '/tmp/live.png', fullPage: true });
   await liveCtx.close();
