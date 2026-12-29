@@ -65,7 +65,7 @@
 | `ask`（日期卡層級 `phases[]` 或 `budget[]`） | 選填 | 精簡模式是否列為要表態：`true`／`false`。未填時，`status` 含「已確認」且不含「待」、或 `private`／`locked` 者不列入 |
 | `phases[].budgetNote` | 選填 | 該場沒有預算項目時顯示 |
 | `phases[].compare` | 選填 | 方案比較：`title`、`intro`、`options[]`（`id`、`name`、`sub`、`times`、`costs[{item, low, mid, high}]`、`points`）、`conclusion`、`unknown`、`sources` |
-| `budgetTable` | 選填 | 一張大類預算表（外帳）：`{rows:[{name, amount, note}], notes[]}`。有這個欄位時，各場不顯示逐項預算，也不收逐項金額意見。數字以私人試算表的大類小計為準；不放資金來源、周轉與退回協議 |
+| `budgetTable` | 選填 | 一張大類預算表（外帳）：`{rows:[{group, name, amount, note}], notes[]}`；`group`（訂婚場／結婚場／兩場共用）會自動小計。有這個欄位時，各場不顯示逐項預算，也不收逐項金額意見。數字以私人試算表的大類小計為準；不放資金來源、周轉與退回協議 |
 | `budgetNotes[]` | 選填 | 預算總覽下方註記 |
 | `months[]` | 選填 | `{month:'YYYY-MM', focus, tasks:[{text, who}]}` |
 | `questions[]` | 選填 | 討論題。可為純文字（只能寫回答），或 `{ q, scope, choices }`：`scope` 為 `both`（兩家一起商量）或 `couple`（擬定、請長輩一起出主意）。用語原則：這是我們的婚禮企劃，頁面一律寫「擬定」，不寫「新人決定／新人安排」，讓長輩感覺參與決策而不是被告知，頁面依此加標籤並把兩家題排前面；`choices` 是題目下方一按就記下的選項（例如「合適」「建議擇日」），試算表「看法」欄寫入選項文字、「文字」欄寫補充。一題只問一件事，選項才答得清楚。回答以題目文字雜湊對應並附原題，改字不會遺失已寫的回答 |
