@@ -286,3 +286,6 @@ footer .text-button{display:block;margin:6px auto 0;font-size:.8rem}
 }
 @media print{.event-tabs,#all-toggle{display:none!important}}
 @media(max-width:760px){.hero{padding:20px 0 12px}.hero .eyebrow{display:none}.hero h1{font-size:1.3rem;letter-spacing:0;margin-bottom:8px}.hero h1 br{display:none}.meta{gap:2px 14px}}
+/* 27 版：預算分訂婚場、結婚場、兩場共用 */
+.budget-table .group-row th{background:var(--soft,#efe7df);font-weight:700;color:var(--wine);font-size:1.05rem;border-bottom:1px solid var(--line)}
+.budget-table .group-row .share{color:var(--wine);font-weight:400}

@@ -284,6 +284,11 @@ async function send(page, name) {
   await lp.goBack(); await lp.goBack(); await lp.waitForTimeout(80);
   check(await seen() === 'events', '從完整內容按「上一頁」會回到原本的分頁');
   await lp.evaluate(() => localStorage.clear()); await lp.goto(`http://127.0.0.1:${SITE_PORT}/?live=1#all`); await lp.reload();
+  const table = await lp.evaluate(() => { const n = s => Number(s.replace(/[^\d]/g, '')); const amounts = root => [...root.querySelectorAll('td:nth-child(2)')].map(x => n(x.textContent)); const add = l => l.reduce((a, b) => a + b, 0);
+    return { total: n(document.querySelector('.budget-table tfoot td').textContent), sum: add([...document.querySelectorAll('.budget-table tbody')].flatMap(amounts)), sent: grandTotal(true), items: document.querySelectorAll('.budget-row').length,
+      groups: [...document.querySelectorAll('.budget-table .group-row')].map(r => ({ sub: n(r.children[1].textContent), sum: add(amounts(r.parentElement)) })) }; });
+  check(table.total > 0 && table.sum === table.total && table.sent === table.total && table.items === 0, '正式內容只有一張預算總表，合計與送進意見表的數字相同');
+  check(table.groups.length > 0 && table.groups.every(g => g.sub === g.sum), '各場小計等於該場各項加總');
   check(live.version !== fixtureVersion && live.shown === live.version && !live.missing.length && !live.wide, '正式內容可以正常顯示' + (live.missing.length ? `（缺 ${live.missing}）` : ''));
   await lp.screenshot({ path: '/tmp/live.png', fullPage: true });
   await liveCtx.close();

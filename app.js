@@ -654,17 +654,23 @@ function bars(rows, total) {
   return wrap;
 }
 
-// 選填 budgetTable：{ rows: [{ name, amount, note }], notes[] }，一張大類預算表（外帳），取代各場逐項預算
+// 選填 budgetTable：{ rows: [{ group, name, amount, note }], notes[] }，group 相同的列會集中並顯示小計，一張大類預算表（外帳），取代各場逐項預算
 function renderBudgetTable(host) {
   const rows = data.budgetTable.rows, total = rows.reduce((t, x) => t + x.amount, 0), num = n => n.toLocaleString('zh-TW');
   const table = node('table', undefined, 'budget-table');
   table.append(node('caption', '單位：新台幣元'));
-  const line = (cells, tag, scope) => { const tr = node('tr'); cells.forEach((c, i) => { const el = node(i ? tag : 'th', undefined, ['', 'num', 'num share'][i]); if (!i) el.scope = scope; else if (tag === 'th') el.scope = 'col'; el.append(...[].concat(c)); tr.append(el); }); return tr; };
+  const line = (cells, tag, scope) => { const tr = node('tr'); cells.forEach((c, i) => { const el = node(i ? tag : 'th', undefined, ['', 'num', 'num share'][i]); if (!i) el.scope = scope; else if (scope === 'col') el.scope = 'col'; el.append(...[].concat(c)); tr.append(el); }); return tr; };
   const head = node('thead'); head.append(line(['大類', '金額', '占比'], 'th', 'col'));
-  const body = node('tbody');
-  for (const x of rows) body.append(line([[node('span', x.name, 'cat'), ...(x.note ? [node('span', x.note, 'cat-note')] : [])], num(x.amount), `${(x.amount / total * 100).toFixed(1)}%`], 'td', 'row'));
+  table.append(head);
+  const pct = n => `${(n / total * 100).toFixed(1)}%`;
+  for (const g of [...new Set(rows.map(x => x.group || ''))]) {
+    const mine = rows.filter(x => (x.group || '') === g), body = node('tbody');
+    if (g) { const sum = mine.reduce((t, x) => t + x.amount, 0), tr = line([g, num(sum), pct(sum)], 'th', 'rowgroup'); tr.className = 'group-row'; body.append(tr); }
+    for (const x of mine) body.append(line([[node('span', x.name, 'cat'), ...(x.note ? [node('span', x.note, 'cat-note')] : [])], num(x.amount), pct(x.amount)], 'td', 'row'));
+    table.append(body);
+  }
   const foot = node('tfoot'); foot.append(line(['支出合計', num(total), '100%'], 'td', 'row'));
-  table.append(head, body, foot); host.append(table);
+  table.append(foot); host.append(table);
   if ((data.budgetTable.notes || []).length) { const ul = node('ul', undefined, 'fine-print'); for (const t of data.budgetTable.notes) ul.append(node('li', t)); host.append(ul); }
 }
 
