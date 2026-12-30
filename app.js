@@ -269,7 +269,7 @@ function renderRoadmap() {
 }
 
 // ---------- 分頁導覽 ----------
-const VIEWS = [['home', '首頁', 'title'], ['events', '四件事', ''], ['plan', '時間表', 'months'], ['budget', '預算', 'budget'], ['say', '留意見', 'howto']];
+const VIEWS = [['home', '首頁', 'title'], ['events', '四件事', ''], ['plan', '工作手冊', 'handbook'], ['budget', '預算', 'budget'], ['say', '留意見', 'howto']];
 const nextPhase = () => phases.find(p => p.target && new Date(p.target) >= new Date(isoToday)) || phases[phases.length - 1];
 let view = 'home', eventId = nextPhase()?.id;
 function renderNav() {
@@ -1053,6 +1053,60 @@ for (const item of data.decisions || []) {
 }
 if (olderBox) $('decisions').append(olderBox);
 for (const s of data.sources || []) { const li = node('li'); const a = node('a', s.title); a.href = s.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; li.append(a); $('sources').append(li); }
+
+function showHandbook(){
+ const root=document.getElementById('hb'), groups=data.handbook;
+ if(!root || !groups?.length){document.getElementById('handbook')?.setAttribute('hidden','');return;}
+ const controls=node('div',null,'hb-controls'), count=node('p'), list=node('div');
+ count.setAttribute('role','status');root.append(controls,count,list);
+ function choose(title,items){
+  const lab=node('label',title),sel=node('select');
+  for(const item of items)sel.add(new Option(item,item));
+  lab.append(sel);controls.append(lab);sel.onchange=draw;return sel;
+ }
+ const event=choose('場次',['兩場合看','文定','迎娶晚宴']);
+ const role=choose('建議分工',['所有角色',...new Set(groups.flatMap(g=>g.tasks.map(t=>t[0])))]);
+ const lab=node('label','找工作'),q=node('input');q.type='search';q.placeholder='例如 喜餅、接送';q.oninput=draw;lab.append(q);controls.append(lab);
+ const reset=node('button','重設'),expand=node('button','全部展開');controls.append(reset,expand);
+ reset.onclick=()=>{event.selectedIndex=role.selectedIndex=0;q.value='';draw()};
+ expand.onclick=()=>{const b=expand.textContent==='全部展開';for(const d of list.children)d.open=b;expand.textContent=b?'全部收合':'全部展開'};
+ const md=g=>Number(g.day.slice(5,7))+'/'+Number(g.day.slice(-2));
+ function draw(){
+  list.replaceChildren();expand.textContent='全部展開';let total=0,opened=false;
+  for(const g of [...groups].sort((a,b)=>a.day.localeCompare(b.day))){
+   if(event.selectedIndex&&event.value!==g.event)continue;
+   const rows=g.tasks.filter(t=>(!role.selectedIndex||t[0]===role.value)&&(g.name+g.out+t.join('')).includes(q.value.trim()));
+   if(!rows.length)continue;
+   const d=node('details',null,'hb-group'),s=node('summary'),date=node('time',md(g));date.dateTime=g.day;
+   s.append(date,node('span',g.event+' · '+g.name),node('small',rows.length+' 項'));d.append(s,node('p',g.out));
+   if((!opened&&g.day>=isoToday)||role.selectedIndex||q.value.trim()){d.open=true;opened=true}
+   for(const [owner,title,detail] of rows){
+    total++;const row=node('div',null,'hb-row'),info=node('div');
+    info.append(node('strong',title),node('span',owner,'pill'),node('p',detail));row.append(info);
+    if(!readOnly){
+     const btn=node('button','我能幫忙');btn.type='button';btn.setAttribute('aria-label','我能幫忙：'+title);
+     btn.onclick=()=>{
+      const input=$('message'),line='我能協助 '+md(g)+' '+g.event+'・'+title+'。';
+      if(!input.value.includes(line)){
+       const next=[input.value,line].filter(Boolean).join('\n');
+       if(next.length>input.maxLength){toast('留言已滿，請先整理留言。');return;}
+       input.value=next;input.dispatchEvent(new Event('input',{bubbles:true}));
+      }
+      go('feedback');setTimeout(()=>{input.focus();input.scrollIntoView({block:'center'})},100);
+     };row.append(btn);
+    }
+    d.append(row);
+   }
+   list.append(d);
+  }
+  if(!opened&&list.lastChild)list.lastChild.open=true;
+  count.textContent=total?list.children.length+' 個階段　'+total+' 項工作　·　點日期看細項':'找不到符合的項目，請重設或改用其他詞。';
+ }
+ draw();
+ window.addEventListener('beforeprint',()=>{for(const d of list.children){d.dataset.wasOpen=String(d.open);d.open=true}});
+ window.addEventListener('afterprint',()=>{for(const d of list.children)d.open=d.dataset.wasOpen==='true'});
+}
+showHandbook();
 renderMonths();
 renderAll();
 // 網址換了就換頁；#memo-<id> 直接打開該成員的備忘錄

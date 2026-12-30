@@ -289,3 +289,20 @@ footer .text-button{display:block;margin:6px auto 0;font-size:.8rem}
 /* 27 版：預算分訂婚場、結婚場、兩場共用 */
 .budget-table .group-row th{background:var(--soft,#efe7df);font-weight:700;color:var(--wine);font-size:1.05rem;border-bottom:1px solid var(--line)}
 .budget-table .group-row .share{color:var(--wine);font-weight:400}
+
+.hb-entry a,.hb-group summary,.hb-controls button,.hb-row button{cursor:pointer;min-height:46px}
+.hb-entry a{display:block;background:var(--green);color:white;padding:.75rem 1rem;text-align:center;border-radius:.55rem;text-decoration:none}
+#handbook .section-head{flex-wrap:wrap}.hb-tip,#hb p{font-size:.9rem;line-height:1.65;margin:.5rem 0}
+.hb-tip{border-left:4px solid var(--wine);padding-left:1rem}
+.hb-controls,.hb-row,.hb-group summary{display:flex;align-items:center;gap:.65rem}
+.hb-controls{flex-wrap:wrap;align-items:end;margin:1rem 0}.hb-controls label{flex:1 1 7rem;min-width:0;font-size:.82rem}
+.hb-controls select,.hb-controls input,.hb-controls button,.hb-row button{border:1px solid var(--line);border-radius:.45rem;background:white;color:var(--wine);font:inherit;padding:.35rem .5rem;min-height:48px}
+.hb-controls select,.hb-controls input{width:100%;display:block;box-sizing:border-box;font-size:.9rem}
+.hb-group{margin:.6rem 0;border:1px solid var(--line);border-radius:.7rem;background:#fffdf9;padding:0 .9rem}
+.hb-group summary{padding:.7rem 0;font-weight:bold;list-style:none}.hb-group summary::-webkit-details-marker{display:none}
+.hb-group summary span,.hb-row div{flex:1;min-width:0}.hb-group time{color:var(--wine);font-weight:bold}
+.hb-group summary:after{content:'＋'}.hb-group[open] summary:after{content:'−'}.hb-group[open] summary{color:var(--green)}
+.hb-row{border-top:1px solid var(--line);padding:.75rem 0}.hb-row .pill{margin-left:.55rem}.hb-row button{font-size:.84rem}
+.focus-mode #handbook,.focus-mode .hb-entry{display:none!important}
+@media(max-width:650px){.hb-row{display:block}.hb-row button{width:100%}.hb-group{padding:0 .65rem}.hb-group summary{font-size:.9rem;gap:.36rem}.hb-group summary small{display:none}.hb-controls label:nth-child(3){flex-basis:100%}.hb-controls button{flex:1;font-size:.85rem}.jump a[href="#handbook"]{font-size:.77rem}}
+@media print{.hb-controls,.hb-entry,.hb-row button{display:none!important}.hb-row{break-inside:avoid}.hb-group{break-inside:auto!important}}
