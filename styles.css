@@ -306,3 +306,25 @@ footer .text-button{display:block;margin:6px auto 0;font-size:.8rem}
 .focus-mode #handbook,.focus-mode .hb-entry{display:none!important}
 @media(max-width:650px){.hb-row{display:block}.hb-row button{width:100%}.hb-group{padding:0 .65rem}.hb-group summary{font-size:.9rem;gap:.36rem}.hb-group summary small{display:none}.hb-controls label:nth-child(3){flex-basis:100%}.hb-controls button{flex:1;font-size:.85rem}.jump a[href="#handbook"]{font-size:.77rem}}
 @media print{.hb-controls,.hb-entry,.hb-row button{display:none!important}.hb-row{break-inside:avoid}.hb-group{break-inside:auto!important}}
+
+#checklist{border:1px solid var(--green);border-radius:.7rem;overflow:hidden;margin:1rem 0}
+#checklist summary{cursor:pointer;min-height:48px;padding:.7rem;list-style:none}
+#checklist summary::-webkit-details-marker{display:none}
+#checklist summary:after{content:'＋';float:right}
+#checklist details[open]>summary:after,#checklist[open]>summary:after{content:'−'}
+#checklist>summary{background:var(--green);color:white;display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
+#checklist>summary span{margin-left:auto;font-size:.85rem}
+.ck-panel{padding:0 .8rem .8rem;background:#fffdf9;font-size:.9rem}
+.ck-note{color:var(--wine)}.ck-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:.6rem;align-items:end}
+.ck-fields label{min-width:0;font-size:.86rem}
+.ck-fields input,.ck-fields select{display:block;margin:.2rem 0;font-size:.9rem;max-width:100%;box-sizing:border-box}
+.ck-card{border-top:1px solid var(--line);padding:.25rem 0}
+.ck-card summary strong,.ck-card summary span{display:block;overflow-wrap:anywhere}
+.ck-card summary span{font-size:.85rem;color:var(--muted);margin-top:.15rem}
+.ck-card summary:after{margin-top:-2.5rem}.ck-card summary{padding-right:2rem!important}
+.ck-card summary:after{margin-right:-1.5rem}.ck-card.ck-ok{background:#eff6ed}
+.ck-card summary .ck-due{color:#973d21;font-weight:700}
+.ck-tick{display:flex;align-items:center;gap:.5rem;min-height:48px;font-weight:bold;cursor:pointer;color:var(--green)}
+.ck-tick input[type=checkbox]{appearance:auto;width:26px;height:26px;min-height:26px;margin:0;padding:0;accent-color:var(--green)}
+@media(max-width:620px){#checklist>summary span{order:3;flex-basis:100%}#checklist>summary:after{margin-left:auto}.ck-panel{padding:0 .55rem .5rem}.ck-card summary{padding-left:.15rem!important}}
+@media print{#checklist{display:none!important}}

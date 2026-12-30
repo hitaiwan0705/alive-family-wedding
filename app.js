@@ -1054,9 +1054,93 @@ for (const item of data.decisions || []) {
 if (olderBox) $('decisions').append(olderBox);
 for (const s of data.sources || []) { const li = node('li'); const a = node('a', s.title); a.href = s.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; li.append(a); $('sources').append(li); }
 
+
+// 每個工作與訂單各自記錄，不寫入公開內容或意見草稿。
+function setupPacking(groups) {
+ const host=document.getElementById('checklist');
+ if(!host || readOnly || !data.orders){if(host)host.hidden=true;return null}
+ const key='alive-prep-2027-v1', note=node('p','只存在此瀏覽器，不會同步給其他人。清除網站資料會移除進度。請勿填入付款資料。','ck-note');
+ let db={tasks:{},orders:{},extra:[]};
+ const warn=()=>{note.textContent='無法儲存進度，目前的修改僅在本頁有效。';note.setAttribute('role','alert')};
+ let writable=true;
+ try{const saved=JSON.parse(localStorage.getItem(key));if(saved){if(!saved.tasks||!saved.orders||!Array.isArray(saved.extra))throw Error();db=saved}}catch{writable=false;warn()}
+ function write(){if(writable)try{localStorage.setItem(key,JSON.stringify(db))}catch{warn()}}
+ const taskID=(g,title)=>g.event+'|'+title;
+ const keys=groups.flatMap(g=>g.tasks.map(t=>taskID(g,t[1])));
+ const stat=node('span'),head=node('summary'),hint=node('p','勾「準備好」代表當天已安排妥當。付款、歸還和退押另外追蹤，可隨時取消勾選。');
+ head.append(node('strong','✓ 準備清單'),stat);
+ const panel=node('div',null,'ck-panel'),filters=node('div',null,'ck-fields'),cards=node('div'),totals=node('p'),add=node('details');
+ host.append(head,panel);panel.append(note,hint,filters,totals,add,cards);totals.setAttribute('role','status');
+ function field(parent,label,values,value,onchange){
+  const lab=node('label',label),el=node(values?'select':'input');
+  if(values)for(const v of values)el.add(new Option(v,v));
+  el.value=value||values?.[0]||'';el.onchange=()=>onchange(el.value);lab.append(el);parent.append(lab);return el
+ }
+ const phase=field(filters,'場次',['全部場次','文定','迎娶晚宴'],null,render);
+ const filter=field(filters,'篩選',['全部項目','尚未準備好','待付款','尾款待付','待歸還','待退押','準備好','不適用'],null,render);
+ const find=field(filters,'找訂單',null,'',render);find.type='search';find.placeholder='喜餅、聘金盒、車';find.oninput=render;
+ const plus=node('summary','＋ 新增訂單或租借'),form=node('form',null,'ck-fields');add.append(plus,form);
+ const name=field(form,'品項名稱',null,'',()=>{});name.required=true;name.maxLength=48;
+ const scene=field(form,'使用場次',['文定','迎娶晚宴'],null,()=>{}),kind=field(form,'類別',['採購','預訂','租借'],null,()=>{});
+ const create=node('button','新增','button small');create.type='submit';form.append(create);
+ form.onsubmit=e=>{e.preventDefault();if(!name.value.trim()){name.focus();return}
+  db.extra.unshift(['order-'+Date.now(),scene.value,kind.value,name.value.trim()]);write();name.value='';phase.selectedIndex=filter.selectedIndex=0;find.value='';add.open=false;render();cards.firstElementChild.open=true;cards.firstElementChild.querySelector('summary').focus()};
+ const steps={採購:['未訂購','已詢價','已訂購','已出貨','已到貨','已驗收'],預訂:['未預訂','已詢價','已保留','已預訂','已確認細節','已履約'],租借:['未預約','已詢價','已預約','已取件','已歸還']};
+ const pays=['未確認','尚未付款','已付訂金','尾款待付','已付清','免付款'];
+ const rows=()=>[...db.extra,...data.orders], due=r=>pays.slice(1,4).includes(r.pay);
+ const needReturn=(r,k)=>k==='租借'&&r.stage==='已取件';
+ const match=(r,k)=>[true,!r.ready,due(r),r.pay==='尾款待付',needReturn(r,k),r.deposit==='待退押',r.ready,r.skip][filter.selectedIndex]&&!!r.skip===(filter.selectedIndex===7);
+ function counts(){
+  const active=rows().filter(([id])=>!db.orders[id]?.skip);
+  const num=fn=>active.filter(([id,,k])=>fn(db.orders[id]||{},k)).length;
+  stat.textContent='工作 '+keys.filter(k=>db.tasks[k]).length+'/'+keys.length+'　訂單就緒 '+num(r=>r.ready)+'/'+active.length;
+  totals.textContent='全部場次 ｜ 尾款待付 '+num(r=>r.pay==='尾款待付')+'　待歸還 '+num(needReturn)+'　待退押 '+num(r=>r.deposit==='待退押')+'　·　顯示 '+cards.querySelectorAll('details').length+' 項';
+ }
+ function check(text,checked,fn){
+  const lab=node('label',null,'ck-tick'),tick=node('input');tick.type='checkbox';tick.checked=!!checked;tick.onchange=()=>fn(tick.checked);lab.append(tick,node('span',text));return lab
+ }
+ function render(){
+  cards.replaceChildren();
+  for(const [id,event,k,title] of rows()){
+   const r=db.orders[id]??={};
+   if((phase.selectedIndex&&phase.value!==event)||!match(r,k)||!(title+k+(r.memo||'')).includes(find.value.trim()))continue;
+   const card=node('details',null,'ck-card'),summary=node('summary'),status=node('span'),body=node('div',null,'ck-fields');
+   summary.append(node('strong',event+' · '+title),status);card.append(summary);cards.append(card);
+   function update(){
+    status.textContent=r.skip?'不適用':[r.ready?'✓ 準備好':'',r.stage||steps[k][0],r.pay||'付款未確認',r.deposit==='待退押'?'待退押':'',r.date||''].filter(Boolean).join(' · ');
+    card.classList.toggle('ck-ok',!!r.ready&&!r.skip);status.classList.toggle('ck-due',r.pay==='尾款待付'||needReturn(r,k)||r.deposit==='待退押');
+   }
+   function change(prop,v){
+    r[prop]=v;write();update();if(!match(r,k))render();else counts()
+   }
+   if(!r.skip){
+    card.append(check('準備好',r.ready,v=>change('ready',v)),body);
+    field(body,k+'進度',steps[k],r.stage,v=>change('stage',v));
+    field(body,'付款進度',pays,r.pay,v=>change('pay',v));
+    if(k==='租借')field(body,'押金',['未確認','免押金','待退押','已退押'],r.deposit,v=>change('deposit',v));
+    const dates=[['date','下次處理日'],['delivery',k==='採購'?'預計到貨日':k==='租借'?'取件日':'使用日'],['balance','尾款期限']];
+    if(k==='租借')dates.push(['dueBack','歸還期限']);
+    for(const [prop,label] of dates){
+     const date=field(body,label,null,'',v=>change(prop,v));date.type='date';date.value=r[prop]||'';
+    }
+    const memo=field(body,'訂單備註',null,r.memo,v=>change('memo',v));memo.placeholder='廠商、數量、取還安排';memo.maxLength=160;memo.oninput=()=>{r.memo=memo.value;write()};
+   }
+   card.append(check('不適用，移出統計',r.skip,v=>change('skip',v)));
+   if(id.startsWith('order-')){
+    const del=node('button','刪除此自訂項目','text-button');del.type='button';del.onclick=()=>{if(confirm('刪除「'+title+'」及其本機紀錄？')){db.extra=db.extra.filter(x=>x[0]!==id);delete db.orders[id];write();render()}};card.append(del);
+   }
+   update();
+  }
+  if(!cards.children.length)cards.append(node('p','沒有符合的項目。請調整篩選或搜尋文字。'));counts()
+ }
+ render();
+ return (g,title)=>{const id=taskID(g,title);return check('已完成',db.tasks[id],v=>{db.tasks[id]=v;write();counts()})}
+}
+
 function showHandbook(){
  const root=document.getElementById('hb'), groups=data.handbook;
  if(!root || !groups?.length){document.getElementById('handbook')?.setAttribute('hidden','');return;}
+ const taskCheck=setupPacking(groups);
  const controls=node('div',null,'hb-controls'), count=node('p'), list=node('div');
  count.setAttribute('role','status');root.append(controls,count,list);
  function choose(title,items){
@@ -1082,7 +1166,7 @@ function showHandbook(){
    if((!opened&&g.day>=isoToday)||role.selectedIndex||q.value.trim()){d.open=true;opened=true}
    for(const [owner,title,detail] of rows){
     total++;const row=node('div',null,'hb-row'),info=node('div');
-    info.append(node('strong',title),node('span',owner,'pill'),node('p',detail));row.append(info);
+    info.append(node('strong',title),node('span',owner,'pill'),node('p',detail));if(taskCheck)info.append(taskCheck(g,title));row.append(info);
     if(!readOnly){
      const btn=node('button','我能幫忙');btn.type='button';btn.setAttribute('aria-label','我能幫忙：'+title);
      btn.onclick=()=>{
