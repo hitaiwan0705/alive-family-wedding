@@ -269,7 +269,7 @@ function renderRoadmap() {
 }
 
 // ---------- 分頁導覽 ----------
-const VIEWS = [['home', '首頁', 'title'], ['events', '四件事', ''], ['plan', '準備', 'handbook'], ['timeline','甘特圖','gantt'], ['budget', '預算', 'budget'], ['say', '留意見', 'howto']];
+const VIEWS = [['home', '首頁', 'title'], ['scripts','小抄','cues'], ['events', '四件事', ''], ['plan', '準備', 'handbook'], ['timeline','甘特圖','gantt'], ['budget', '預算', 'budget'], ['say', '留意見', 'howto']];
 const nextPhase = () => phases.find(p => p.target && new Date(p.target) >= new Date(isoToday)) || phases[phases.length - 1];
 let view = 'home', eventId = nextPhase()?.id;
 function renderNav() {
@@ -307,6 +307,9 @@ function route(scroll = true) {
   const el = (id && document.getElementById(id)) || $('title');
   const host = el.closest('[data-view]');
   if (host) view = host.dataset.view;
+  const cue=el.closest('.cue-page');
+  for(const page of document.querySelectorAll('.cue-page'))page.hidden=page!==cue;
+  for(const e of document.querySelectorAll('#cues > :not(#cue-pages)')) e.hidden=!!cue;
   const sec = el.closest('.phase'); if (sec) eventId = sec.id.slice(6);
   for (let d = el.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
   applyView();
@@ -566,6 +569,7 @@ function renderPhases() {
       li.append(node('span', s.time, 'event-time'), body); tl.append(li);
     }
     left.append(tl);
+    if(p.id==='engagement'){const cue=node('a','看媒人腳本與奉茶小抄');cue.href='#cues';left.append(cue)}
     if (p.scheduleNote) left.append(node('p', p.scheduleNote, 'planning-note'));
     const schedOp = sectionOpinion('sched', p.id); if (schedOp) left.append(schedOp);
     const right = fold(`prep-${p.id}`, `要準備的東西（${p.prepare.reduce((n, g) => n + (g.items || []).length, 0)} 項）`, 'prepare fold', !focusMode && (allViews || (!isDone(p) && matchMedia('(min-width:761px)').matches)));
@@ -1249,11 +1253,60 @@ function showHandbook(){
   count.textContent=total?list.children.length+' 個階段　'+total+' 項工作　·　點日期看細項':'找不到符合的項目，請重設或改用其他詞。';
  }
  draw();
+ resetHandbook=()=>reset.click();
  timeline(groups,g=>{reset.click();go('work-'+g.day)});
  window.addEventListener('beforeprint',()=>{for(const d of list.children){d.dataset.wasOpen=String(d.open);d.open=true}});
  window.addEventListener('afterprint',()=>{for(const d of list.children)d.open=d.dataset.wasOpen==='true'});
 }
+function setupFamily(){
+ const groups=data.handbook;
+ for(let i=0;i<7;i++){
+  const row=node('tr'),label=node('th',i===0?'人員與預算':groups[i].name);label.scope='row';row.append(label);
+  for(const g of [groups[i],groups[i+7]]){
+   const td=node('td'),a=node('a',g.day.slice(5).split('-').map(Number).join('/')+(g.day==='2027-03-27'?' 文字':''));
+   a.href='#work-'+g.day;a.onclick=()=>resetHandbook();td.append(a);row.append(td)
+  }
+  $('date-rows').append(row)
+ }
+ const schedule=data.phases.find(p=>p.id==='engagement').schedule;
+ function page(id,title,lines){
+  const box=node('article',null,'cue-page');box.id=id;
+  const back=node('a','‹ 換角色或座次');back.href=id.startsWith('seat-')?'#tea':'#cues';
+  box.append(back,node('h2',title),node('small','4/24 文定・試讀稿，請依現場引導'));
+  for(const [n,action,words,after] of lines){
+   const part=node('div',null,'cue-step'),s=schedule[n];
+   part.append(node('h3',s.time+'　'+s.title),node('p',action));
+   if(words)part.append(node('blockquote','「'+words+'」'));
+   if(after)part.append(node('p',after,'local-note'));
+   box.append(part)
+  }
+  const copy=node('button','複製這份小抄的連結','button small');
+  copy.onclick=async()=>{const url=new URL(location.pathname,location.origin);url.hash=id;
+   try{await navigator.clipboard.writeText(url.href);copy.textContent='已複製連結'}catch{copy.replaceWith(node('p',url.href))}};
+  box.append(copy);$('cue-pages').append(box)
+ }
+ page('host','媒人帶場腳本',[
+ [0,'先和女方窗口核對是否鳴炮、進門訊號、稱謂、茶席順序與雙方點交人。','大家先在這裡集合，等主人家準備好，我們再一起進門。','確認禮品齊全、門口有人接應再動身。'],
+ [1,'等主人家招呼後進門。先介紹兩家父母，再依現場名單介紹親友。','各位長輩好，今天是兩位新人文定的好日子，謝謝大家一起來祝福他們。先讓我為兩家介紹一下。','等長輩入座，再請雙方代表到禮桌旁。'],
+ [2,'確認禮桌備妥，示意雙方代表交接。','今天男方帶來一份心意，請女方家長收下。祝兩家結好親，往後親上加親。','等雙方點收人示意，再請好命婆確認茶盤和座位。'],
+ [3,'逐位提示稱謂，等接穩再前進。','請新娘來奉甜茶。各位長輩，請喝茶，也請給兩位新人一句祝福。','喝完再說「請各位把紅包放回空茶杯，等新娘來收杯。謝謝大家的祝福。」看見茶盤收妥再往下走。'],
+ [4,'確認戒指與金飾到位，分段提示。','請兩位新人為彼此戴上戒指，祝你們同心牽手，幸福久久。','請家長協助戴金飾，再說「請新人向爸爸媽媽問好，兩家一起留下合照。」'],
+ [5,'先詢問女方是否照原定方式祭祖。','接下來請女方家人帶領，我們依家裡的習慣進行。','若略過祭祖，直接請雙方核對回禮與帶回物品。'],
+ [6,'確認人、車、回禮都到齊。','謝謝大家，請跟著接待人員前往餐廳，路上慢慢走。','交給交通窗口，若有延誤先通知餐廳。'],
+ [7,'等招待確認座位後再引導。','請大家入席，今天兩家人一起吃頓飯，謝謝各位來祝福。','交給餐廳窗口，離席方式先和兩家核對。']
+ ]);
+ page('pair','新人',[ [3,'新娘依引導逐位奉茶，換成對方的稱謂。','阿姨，請喝茶。','收杯時說「謝謝您的祝福。」等茶盤放穩再移動。'],[4,'新郎、新娘互戴戒指，等媒人提示再改口。','爸爸、媽媽，謝謝你們。以後我們會好好照顧彼此。','看向鏡頭，先拍兩家合照。'] ]);
+ page('guide','好命婆',[[3,'先核對杯數、座次與稱謂，站在新娘身旁協助端穩茶盤。','慢慢來，先向這位長輩奉茶。','等長輩喝完、紅包放妥，再陪新娘按原順序收杯。'],[4,'茶盤放妥後陪新人就位，讓媒人引導戴戒。']]);
+ page('parents','雙方父母',[[1,'女方家長迎賓。','歡迎大家，一路辛苦了，請進來坐。'],[2,'男方代表等媒人介紹完再交禮。','這是我們的一點心意，謝謝你們的照顧。'],[2,'女方代表接禮。','謝謝你們的心意，往後大家就是一家人。'],[4,'等新人改口後，雙方父母均可回應。','好，祝你們互相體諒，把日子過得甜甜蜜蜜。']]);
+ const blessings=['祝你們平安健康，幸福美滿。','喝一口甜茶，祝你們的日子愈過愈甜。','祝你們牽手一輩子，日日有笑聲。','祝你們相知相惜，白頭偕老。','祝兩家和和氣氣，新人甜甜蜜蜜。','祝你們出門順利，回家歡喜。','祝你們同心好作伴，年年都平安。','祝你們有話慢慢說，有福一起享。','甜茶香，情意長，祝你們恩愛久長。','祝你們心連心，走到哪裡都開心。','祝你們一桌好飯，一屋歡笑。','祝你們互相疼惜，日日都是好日子。','祝你們春夏秋冬都有好心情。','祝你們一路相伴，事事如意。','祝你們家裡常有笑聲，心裡常有彼此。','祝你們福氣滿滿，好事成雙。','祝你們今天歡喜，往後年年更歡喜。'];
+ blessings.forEach((line,i)=>{
+  const id='seat-'+i,title=i?'第 '+i+' 位':'通用版',a=node('a',title);a.href='#'+id;$('seats').append(a);
+  page(id,'奉茶長輩 · '+title,[[3,'聽到媒人叫您，坐著雙手接茶。接穩後，笑著對新人說一句就好。',line,'喝完甜茶，將紅包放回空杯。等新娘回來收杯，再把杯子放穩到茶盤上。']])
+ })
+}
+let resetHandbook;
 showHandbook();
+setupFamily();
 renderMonths();
 renderAll();
 // 網址換了就換頁；#memo-<id> 直接打開該成員的備忘錄

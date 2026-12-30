@@ -5,7 +5,7 @@
 <meta name="description" content="給家人的婚禮準備小冊：提親、登記、訂婚、結婚的日期、行程、準備項目與預算，可以直接留下意見。">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#713b43"><title>給家人的婚禮小冊</title>
-<link rel="stylesheet" href="styles.css?v=c576f820"><script src="config.js?v=ee82c570" defer></script><script src="content.js?v=fd0f9c1b" defer></script><script src="app.js?v=5568cb5a" defer></script>
+<link rel="stylesheet" href="styles.css?v=38f5dec6"><script src="config.js?v=ee82c570" defer></script><script src="content.js?v=4c7e7aba" defer></script><script src="app.js?v=263deed4" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">跳到婚禮安排</a>
@@ -19,17 +19,35 @@
 <main id="main">
 <span id="jump-start"></span>
 <nav class="jump" aria-label="主要頁面" id="jump"></nav>
-<section class="hero" data-view="home" aria-labelledby="title">
-  <div class="hero-copy">
-    <p class="eyebrow">有你們的祝福，就是好日子</p>
-    <h1 id="title">兩家的喜事，<br>一件一件看。</h1>
-    <p class="intro">點下面任何一件事，看當天流程和要準備的東西。<br>有想法，到「留意見」點一點就能傳給新人。</p>
-    <div class="meta"><span id="version"></span><span id="updated"></span></div>
-    <div class="next" id="next-event" aria-live="polite"></div>
-  </div>
-  <div class="seal" aria-hidden="true"><div class="seal-inner"><span>兩家人</span><strong>囍</strong><span>一件喜事</span></div><p>好好商量・好好準備</p></div>
+<section id="meetings" data-view="home" aria-labelledby="title">
+<h1 id="title">家庭討論日程</h1>
+<p class="local-note">2027 年・以下為建議時間。五次會議只談需要兩家一起決定的事，其餘用文字回覆。</p>
+<nav class="directory"><a href="#dates">討論日期</a><a href="#deadlines">日程大表</a><a href="#cues">現場小抄</a></nav>
+<div id="dates">
+<article><h3>1/23（六）<small>14:00–15:00</small></h3><div><b>文定要邀請誰？</b><p>先列出席人選、可協助的時段與接送需求，再估人數。訂出預算範圍、聘金與十二禮原則，圈出年前要先訂的品項。</p></div></article>
+<article><h3>3/6（六）<small>14:00–15:00</small></h3><div><b>文定儀式怎麼走？</b><p>兩家核對迎賓、擺禮、奉茶順序、戴戒、祭祖與回禮。確認茶杯數、餐廳動線和各段引導人。</p><a href="#host">對照媒人腳本</a></div></article>
+<article><h3>3/20（六）<small>14:00–15:30</small></h3><div><b>文定定案，接著談迎娶與喜宴</b>
+<p>14:00–14:45　定下文定名單、車次、物品交接、各崗位人選及備援。</p>
+<p>14:45–15:20　定下迎娶人選、喜宴桌數範圍、預算上限、交通住宿及邀請方式。</p>
+<p>15:20–15:30　逐項讀回結論，記下誰在何時補資料。3/27 只用文字核對，不再開會。</p></div></article>
+<article><h3>5/15（六）<small>14:00–15:00</small></h3><div><b>迎娶到晚宴如何銜接？</b><p>確認拜別、出發與抵達時間、禮車、飯店休息與換裝、進場及送客流程，列出各段窗口。</p></div></article>
+<article><h3>6/26（六）<small>14:00–15:00</small></h3><div><b>當天誰在什麼位置？</b><p>核定席位、餐食、接送、住宿、收禮與招待人員，逐筆核對物品和尾款。</p></div></article>
+</div>
+<h2 id="deadlines">日程大表</h2>
+<p class="local-note">表內為完成期限。除試走和正式當天外，會後以文字確認即可。點日期看工作。</p>
+<table><thead><tr><th>事項</th><th>文定</th><th>迎娶喜宴</th></tr></thead><tbody id="date-rows"></tbody></table>
+<p>文字回覆範例「奉茶順序已核對，還差一位長輩確認，3/27 前由我回覆。」</p>
+<p class="local-note">4/10、7/3 建議 10:00–12:00 試走，相關人員參加即可。4/7 前核對小抄，4/10 走一遍，4/21 最後複核。</p>
+<div class="meta"><span id="version"></span><span id="updated"></span></div>
+<div class="next" id="next-event" aria-live="polite"></div>
 </section>
-
+<section id="cues" data-view="scripts" aria-label="現場小抄">
+<h2>現場小抄</h2>
+<p class="local-note">4/24 文定・試讀稿。中間時刻、稱謂與奉茶座次待兩家和媒人確認。點角色只看自己的段落。</p>
+<nav class="directory" aria-label="儀式角色"><a href="#host">媒人</a><a href="#tea">奉茶長輩</a><a href="#pair">新人</a><a href="#guide">好命婆</a><a href="#parents">雙方父母</a></nav>
+<div id="tea"><h3>我是第幾位接茶？</h3><p class="local-note">請依媒人通知選號。下方是祝福語範例，並非已定人數或座次。不確定時可選通用版。</p><div id="seats"></div></div>
+<div id="cue-pages"></div>
+</section>
 <nav data-view="home" class="directory" aria-label="婚禮籌備"><a href="#checklist">採購與預訂</a><a href="#handbook">工作分配</a><a href="#gantt">甘特圖</a></nav>
 <section id="overview" data-view="home" aria-labelledby="overview-title">
   <div class="section-head"><div><h2 id="overview-title">四件事，依序來</h2></div><span class="small-note">點一下看當天流程</span></div>
@@ -60,7 +78,7 @@
 <nav class="directory" aria-label="準備工具"><a href="#checklist">採購與預訂</a><a aria-current="page" href="#handbook">工作分配</a><a href="#gantt">甘特圖</a></nav>
 <div class="section-head"><h2 id="hbtitle">工作分配</h2><span id="task-stat"></span></div>
 <p class="local-note">勾選只記在本機。「我能幫忙」可填入留言，送出後由新人確認分工。</p>
-<div id="hb"></div>
+<p><a href="#dates">家庭討論日程</a>　<a href="#cues">現場小抄</a></p><div id="hb"></div>
 </section>
 <section id="checklist" data-view="orders" aria-label="採購與預訂">
 <nav class="directory" aria-label="準備工具"><a aria-current="page" href="#checklist">採購與預訂</a><a href="#handbook">工作分配</a><a href="#gantt">甘特圖</a></nav>
@@ -68,7 +86,7 @@
 </section>
 <section id="gantt" data-view="timeline" aria-label="婚禮甘特圖">
 <div class="section-head"><h2>婚禮甘特圖</h2><button type="button" class="text-button" id="g-print">列印期程表</button></div>
-<p class="local-note">左欄是定案日。橫線為建議準備期，圓點是期限。點選一列查看工作或加入行事曆。</p>
+<p class="local-note">3/20 合併討論文定與迎娶，3/27 只需文字回覆。左欄是期限。橫線為建議準備期，圓點是期限。點選一列查看工作或加入行事曆。</p>
 <div id="bars"></div>
 <div id="g-detail"><div id="g-info" aria-live="polite"></div><div class="g-links"><button id="g-open" class="button small">看工作細項</button><a id="g-save">加入行事曆 (.ics)</a></div><p id="g-note"></p></div>
 <a href="#months">查看每月工作</a>

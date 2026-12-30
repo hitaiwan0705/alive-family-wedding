@@ -374,3 +374,22 @@ body.printing-chart #gantt{display:block!important;margin:0;padding:0}
 #bars .g-label{display:flex}#bars h3{margin:4px 0;padding:4px}
 #bars,.g-bar,.g-lane{print-color-adjust:exact;-webkit-print-color-adjust:exact}
 }
+.jump{grid-template-columns:repeat(7,minmax(0,1fr))}
+#meetings h1,#cues h2,#deadlines{font:700 1.42rem/1.5 "Songti TC",serif;color:var(--wine);margin:1rem 0 .3rem}
+#dates article{display:grid;grid-template-columns:24% 1fr;gap:.6rem;border-bottom:1px solid var(--line);padding:.8rem 0}
+#dates h3,#cues h3{margin:0;color:var(--wine);font-size:1rem}
+#dates small{display:block;font-weight:400;color:var(--muted);font-size:.82rem}
+#meetings p,#cues p{margin:.3rem 0 .6rem;line-height:1.65}
+#meetings table{width:100%;border-collapse:collapse;font-size:.92rem}
+#meetings :is(td,th){border-bottom:1px solid var(--line);text-align:left;padding:.4rem .1rem}
+#meetings td a,#seats a{display:inline-grid;place-items:center;min-height:46px;min-width:46px}
+#seats{display:grid;grid-template-columns:repeat(4,1fr);gap:.3rem}
+#seats a{border:1px solid var(--line);text-decoration:none;font-weight:bold;color:var(--wine)}
+#seats a:first-child{grid-column:1/-1}
+#cues [hidden],.focus-mode :is(#meetings,#cues){display:none!important}
+#cues{padding:1rem 0 4rem}
+.cue-page{max-width:38rem;margin:auto;overflow-wrap:anywhere;scroll-margin-top:5rem}
+.cue-step{padding:1rem 0;border-top:1px solid var(--line);margin-top:.7rem;break-inside:avoid}
+.cue-step blockquote{font:700 1.42rem/1.65 "Songti TC",serif;color:var(--wine);margin:.75rem 0;padding:0}
+@media(max-width:680px){.jump{grid-template-columns:repeat(4,minmax(0,1fr))}#dates article{display:block}#dates small{display:inline;margin-left:.5rem}#dates h3{margin-bottom:.4rem}#meetings table,#seats a{font-size:.8rem}#cues .directory a{flex-basis:28%}}
+@media print{body:not(.all-views):has(#cues:not(.off)) main>:not(#cues),#cues a,#cues button{display:none!important}}
