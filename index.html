@@ -5,7 +5,7 @@
 <meta name="description" content="給家人的婚禮準備小冊：提親、登記、訂婚、結婚的日期、行程、準備項目與預算，可以直接留下意見。">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#713b43"><title>給家人的婚禮小冊</title>
-<link rel="stylesheet" href="styles.css?v=6198d167"><script src="config.js?v=ee82c570" defer></script><script src="content.js?v=2b864ec6" defer></script><script src="app.js?v=41eed5ac" defer></script>
+<link rel="stylesheet" href="styles.css?v=c576f820"><script src="config.js?v=ee82c570" defer></script><script src="content.js?v=fd0f9c1b" defer></script><script src="app.js?v=5568cb5a" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">跳到婚禮安排</a>
@@ -30,7 +30,7 @@
   <div class="seal" aria-hidden="true"><div class="seal-inner"><span>兩家人</span><strong>囍</strong><span>一件喜事</span></div><p>好好商量・好好準備</p></div>
 </section>
 
-<div data-view="home" class="hb-entry"><a href="#handbook">工作手冊　查看兩場分工與期限 →</a><a href="#checklist" style="margin-top:.45rem">✓ 準備清單　採購、預訂與租借 →</a></div>
+<nav data-view="home" class="directory" aria-label="婚禮籌備"><a href="#checklist">採購與預訂</a><a href="#handbook">工作分配</a><a href="#gantt">甘特圖</a></nav>
 <section id="overview" data-view="home" aria-labelledby="overview-title">
   <div class="section-head"><div><h2 id="overview-title">四件事，依序來</h2></div><span class="small-note">點一下看當天流程</span></div>
   <ol class="roadmap" id="roadmap"></ol>
@@ -57,11 +57,21 @@
 <div id="phases" data-view="events"></div>
 
 <section id="handbook" data-view="plan" aria-labelledby="hbtitle">
-<div class="section-head"><h2 id="hbtitle">工作手冊</h2><a href="#months">按月看時間表 ↓</a></div>
-<p>4/24 文定　·　7/17 迎娶與晚宴</p>
-<p class="hb-tip">重大事項至少提前一個月，細節提前兩週。合約或交期較早就先辦。角色為建議，按「我能幫忙」可填入留言，送出並經新人確認後才算認領。</p>
-<details id="checklist"></details>
+<nav class="directory" aria-label="準備工具"><a href="#checklist">採購與預訂</a><a aria-current="page" href="#handbook">工作分配</a><a href="#gantt">甘特圖</a></nav>
+<div class="section-head"><h2 id="hbtitle">工作分配</h2><span id="task-stat"></span></div>
+<p class="local-note">勾選只記在本機。「我能幫忙」可填入留言，送出後由新人確認分工。</p>
 <div id="hb"></div>
+</section>
+<section id="checklist" data-view="orders" aria-label="採購與預訂">
+<nav class="directory" aria-label="準備工具"><a aria-current="page" href="#checklist">採購與預訂</a><a href="#handbook">工作分配</a><a href="#gantt">甘特圖</a></nav>
+<h2>採購與預訂</h2><div id="orders"></div>
+</section>
+<section id="gantt" data-view="timeline" aria-label="婚禮甘特圖">
+<div class="section-head"><h2>婚禮甘特圖</h2><button type="button" class="text-button" id="g-print">列印期程表</button></div>
+<p class="local-note">左欄是定案日。橫線為建議準備期，圓點是期限。點選一列查看工作或加入行事曆。</p>
+<div id="bars"></div>
+<div id="g-detail"><div id="g-info" aria-live="polite"></div><div class="g-links"><button id="g-open" class="button small">看工作細項</button><a id="g-save">加入行事曆 (.ics)</a></div><p id="g-note"></p></div>
+<a href="#months">查看每月工作</a>
 </section>
 <section id="months" data-view="plan" aria-labelledby="months-title">
   <div class="section-head"><div><h2 id="months-title">從現在到婚宴的時間表</h2></div><span class="small-note">底色標示的是這個月</span></div>
